@@ -1,5 +1,5 @@
 -- Issue #3: DDL base do Identity-Service (InitialCreate e AddServiceAccount).
--- Adaptado para execução atômica pelo BDSD. Grants de runtime na migration 003.
+-- Adaptado para execução atômica pelo BDSD. Grants de runtime na migration 005.
 BEGIN;
 
 CREATE SCHEMA IF NOT EXISTS usuarios;

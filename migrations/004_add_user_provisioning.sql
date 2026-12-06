@@ -1,6 +1,6 @@
 -- Issue #3 - Autenticacao / Identity-Service
 -- Migration incremental: AddUserProvisioning
--- Requer a migration 001_schema_usuarios.sql
+-- Requer a migration 003_schema_usuarios.sql
 
 BEGIN;
 

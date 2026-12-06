@@ -1,5 +1,7 @@
 -- Issue #3 - Autenticacao / Identity-Service
 -- Configuracao das permissoes de runtime
+-- Nao altera BYPASSRLS: no RDS o executor nao e superusuario e o ALTER ROLE falha.
+-- A migration so confere o atributo e aborta se alguma das roles puder ignorar a RLS.
 
 BEGIN;
 
@@ -10,8 +12,19 @@ GRANT USAGE ON SCHEMA usuarios TO identity_app;
 REVOKE DELETE ON ALL TABLES IN SCHEMA usuarios
 FROM identity_app;
 
--- Garantir que a role respeite as politicas RLS
-ALTER ROLE identity_app NOBYPASSRLS;
+-- A RLS so isola tenants se nenhuma das roles tiver BYPASSRLS
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT 1
+        FROM pg_roles
+        WHERE rolname IN ('identity_app', 'svc_usuarios')
+        AND rolbypassrls
+    ) THEN
+        RAISE EXCEPTION
+            'identity_app ou svc_usuarios tem BYPASSRLS. Remova o atributo antes desta migration.';
+    END IF;
+END $$;
 
 -- Configurar a role de runtime quando existente
 DO $$
@@ -39,8 +52,6 @@ BEGIN
         ON ALL TABLES IN SCHEMA usuarios
         FROM svc_usuarios;
 
-        ALTER ROLE svc_usuarios NOBYPASSRLS;
-
     ELSE
         RAISE NOTICE
             'Role svc_usuarios inexistente. Permissoes de runtime nao aplicadas.';
@@ -60,6 +71,11 @@ BEGIN
         REVOKE ALL PRIVILEGES
         ON TABLE usuarios."__EFMigrationsHistory"
         FROM svc_usuarios;
+
+        -- O SchemaMigrator le o historico na subida para achar migrations pendentes.
+        GRANT SELECT
+        ON TABLE usuarios."__EFMigrationsHistory"
+        TO svc_usuarios;
     END IF;
 END $$;
 
