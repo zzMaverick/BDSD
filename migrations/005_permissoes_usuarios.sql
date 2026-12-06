@@ -1,7 +1,8 @@
 -- Issue #3 - Autenticacao / Identity-Service
 -- Configuracao das permissoes de runtime
 -- Nao altera BYPASSRLS: no RDS o executor nao e superusuario e o ALTER ROLE falha.
--- A migration so confere o atributo e aborta se alguma das roles puder ignorar a RLS.
+-- A migration so confere e aborta se alguma das roles puder ignorar a RLS (BYPASSRLS ou SUPERUSER).
+-- Os privilegios de svc_usuarios so sao dados se a role ja existir: criada depois, reexecute esta migration.
 
 BEGIN;
 
@@ -19,10 +20,10 @@ BEGIN
         SELECT 1
         FROM pg_roles
         WHERE rolname IN ('identity_app', 'svc_usuarios')
-        AND rolbypassrls
+        AND (rolbypassrls OR rolsuper)
     ) THEN
         RAISE EXCEPTION
-            'identity_app ou svc_usuarios tem BYPASSRLS. Remova o atributo antes desta migration.';
+            'identity_app ou svc_usuarios ignora a RLS (BYPASSRLS ou SUPERUSER). Corrija a role antes desta migration.';
     END IF;
 END $$;
 
