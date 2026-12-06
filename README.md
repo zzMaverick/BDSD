@@ -104,6 +104,10 @@ O ambiente usado aqui foi um contêiner com apenas o UID 0 mapeado. Para executa
 
 O hash da especificação e os hashes dos scripts executados estão em `evidencias/resultado.json`. As evidências correspondem à geração e execução deste pacote. Os requisitos e o denominador de 50 critérios foram preservados; percentuais de experimentos anteriores não foram reutilizados.
 
+## Schema usuarios (Identity-Service)
+
+As migrations 003 a 005 criam o schema `usuarios` do `usuarios-service` (issues #3 e #15): o DDL gerado pelo EF Core, a migration `AddUserProvisioning` e os privilégios de runtime. O serviço conecta como `svc_usuarios` e usa a role `identity_app` nas tabelas com RLS por tenant. A migration 005 aborta se uma das duas roles tiver `BYPASSRLS` ou `SUPERUSER`, e só concede privilégios ao `svc_usuarios` se a role já existir. O `usuarios-service` não usa `public.empresa` nem `public.perfil`. O `seed-demo.sql` do Identity-Service não é aplicado.
+
 ## Referências técnicas
 
 - psql e ON_ERROR_STOP: https://www.postgresql.org/docs/17/app-psql.html
