@@ -66,7 +66,8 @@ CREATE INDEX idx_negociacao_detalhe_demanda ON public.negociacao_detalhe (demand
 CREATE INDEX idx_negociacao_lance_comprador ON public.negociacao_lance (comprador_id);
 CREATE INDEX idx_negociacao_proposta_empresa ON public.negociacao_proposta (empresa_id);
 
--- Acesso do serviço, sem DELETE (lance e proposta são histórico). Só se a role existir.
+-- Acesso do serviço, só se a role existir. Na AWS o kit da Infra reaplica a cada migração
+-- SELECT, INSERT, UPDATE e DELETE de todos os svc_* nas tabelas do public.
 DO $$
 BEGIN
     IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'svc_negociacao') THEN
