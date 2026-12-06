@@ -46,5 +46,21 @@ BEGIN
             'Role svc_usuarios inexistente. Permissoes de runtime nao aplicadas.';
     END IF;
 END $$;
+-- Restringir o acesso ao historico de migrations do EF Core
+REVOKE ALL PRIVILEGES
+ON TABLE usuarios."__EFMigrationsHistory"
+FROM identity_app, PUBLIC;
+
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM pg_roles
+        WHERE rolname = 'svc_usuarios'
+    ) THEN
+        REVOKE ALL PRIVILEGES
+        ON TABLE usuarios."__EFMigrationsHistory"
+        FROM svc_usuarios;
+    END IF;
+END $$;
 
 COMMIT;
