@@ -1,6 +1,7 @@
 -- Pedidos: schema pedidos só com o controle interno do serviço.
 -- Os dados de negócio ficam no public: pedido, produto, fornecimento, processo_negociacao,
--- endereco e solicitacao_frete. O estado de cada pedido é o último registro do histórico.
+-- endereco e solicitacao_frete. O status atual do pedido fica em public.pedido.status;
+-- o histórico guarda as transições e a situação da reserva.
 -- Uma execução sobre schema pedidos já ocupado aborta e preserva os objetos existentes.
 -- Se portal_ddl existir, ele fica dono do schema e das tabelas.
 -- Se svc_pedidos existir, recebe os privilégios do serviço.
@@ -49,12 +50,7 @@ BEGIN
         SET LOCAL ROLE portal_ddl;
     END IF;
 
-    CREATE TABLE pedidos.alembic_version (
-        version_num varchar(32) NOT NULL,
-        CONSTRAINT alembic_version_pkc PRIMARY KEY (version_num)
-    );
-
-    -- Histórico do pedido do public; o registro mais recente é o estado atual.
+    -- Transições do pedido do public; o registro mais recente traz a situação da reserva.
     CREATE TABLE pedidos.pedido_historico (
         pedido_id uuid NOT NULL REFERENCES public.pedido (id),
         versao integer NOT NULL CHECK (versao >= 1),
@@ -132,10 +128,7 @@ BEGIN
             pedidos.outbox
         TO svc_pedidos;
         GRANT USAGE ON SEQUENCE pedidos.audit_log_id_seq TO svc_pedidos;
-        GRANT SELECT ON pedidos.alembic_version TO svc_pedidos;
     END IF;
-
-    INSERT INTO pedidos.alembic_version (version_num) VALUES ('0002');
 
     IF role_ddl IS NOT NULL THEN
         PERFORM pg_catalog.set_config('role', role_original, true);
