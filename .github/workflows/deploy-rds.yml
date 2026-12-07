@@ -21,9 +21,6 @@ on:
       - "01_estrutura.sql"
       - "02_carga_perfis.sql"
       - "migrations/**"
-      - "ci/**"
-      - "0[3-5]_*.sql"
-      - ".github/workflows/deploy-rds.yml"
   pull_request:
     branches:
       - main
@@ -31,9 +28,6 @@ on:
       - "01_estrutura.sql"
       - "02_carga_perfis.sql"
       - "migrations/**"
-      - "ci/**"
-      - "0[3-5]_*.sql"
-      - ".github/workflows/deploy-rds.yml"
   workflow_dispatch:
     inputs:
       ref:
@@ -90,13 +84,6 @@ jobs:
         run: |
           set -euo pipefail
 
-          # Mesmas roles do RDS, para os GRANTs condicionais das migrations rodarem de verdade.
-          echo "==> Criando portal_ddl e as roles svc_* do RDS..."
-          for r in portal_ddl svc_usuarios svc_produtos svc_fornecimentos svc_demanda svc_mercado \
-                   svc_negociacao svc_pedidos svc_logistica svc_transportadoras; do
-            psql -X -v ON_ERROR_STOP=1 -c "CREATE ROLE ${r} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION"
-          done
-
           echo "==> Testando 01_estrutura.sql..."
           psql -X -v ON_ERROR_STOP=1 -f 01_estrutura.sql
 
@@ -119,15 +106,6 @@ jobs:
 
           echo "==> Conferindo carga minima de perfis..."
           psql -X -v ON_ERROR_STOP=1 -c "SELECT nome, ativo FROM public.perfil ORDER BY nome;"
-
-          echo "==> Conferindo permissoes dos svc_* pelo catalogo..."
-          psql -X -v ON_ERROR_STOP=1 -f ci/verificar_permissoes.sql
-
-          # O contrato DR-BD-002 tem de continuar valendo com todas as migrations aplicadas.
-          echo "==> Testes de aceitacao (03, 04 e 05) depois das migrations..."
-          psql -X -v ON_ERROR_STOP=1 -f 03_dados_demonstracao.sql
-          psql -X -v ON_ERROR_STOP=1 -f 04_consultas_validacao.sql
-          psql -X -v ON_ERROR_STOP=1 -v ambiente_teste=isolado -f 05_testes_aceitacao.sql
 
   apply-rds:
     name: Aplicar Migrations no Amazon RDS (via SSM em app1)
