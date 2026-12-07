@@ -112,10 +112,6 @@ As migrations 001 a 004 criam o schema `usuarios` do `usuarios-service` (issues 
 
 A migration 007 cria o schema `demanda` (issue #16) só com o que não existe no `public` nem pode ser calculado dele: destino, usuário criador, cancelamento e frequência em segundos (`detalhe`), ocorrências da recorrência, idempotência do consumidor e outbox. A demanda, o comprador, o produto e a empresa ficam no `public`; a unidade da demanda é `public.produto.unidade_medida`, e o próximo slot é calculado das ocorrências. `detalhe` e `ocorrencia` têm FK para `public.demanda`.
 
-## Carga provisória de empresas
-
-A migration 014 copia os tenants do Identity (`usuarios.tenant` e `usuarios.tenant_scope`) para `public.empresa`, `public.empresa_perfil` e `public.endereco`, com o mesmo id, para destravar os testes de integração enquanto nenhum serviço grava em `public.empresa`. A gravação contínua é do Identity, dono do dado, e ainda não foi combinada. A carga copia só os tenants que existem quando roda; para empresas cadastradas depois, o arquivo pode ser executado de novo com o usuário administrador, sem duplicar nada. `email` e `senha_hash` recebem valores fixos que não servem para login, e o endereço principal leva só as coordenadas do tenant, sem cidade nem UF, que o tenant não guarda, marcado como `tipo = 'CARGA_TESTE'`.
-
 ## Referências técnicas
 
 - psql e ON_ERROR_STOP: https://www.postgresql.org/docs/17/app-psql.html
