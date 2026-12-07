@@ -15,9 +15,9 @@
 --    Identity): recebem <tenant_id>@identity.invalid e '!IDENTITY_MANAGED!', que não serve de senha.
 -- 2. public.empresa_perfil: BUYER vira COMPRADOR, SUPPLIER vira FORNECEDOR e CARRIER vira
 --    TRANSPORTADORA. TENANT_ADMIN não é perfil de empresa.
--- 3. public.endereco principal, para quem ainda não tem: latitude e longitude do tenant. O tenant
---    não guarda cidade nem UF; Goiânia/GO é DADO DE TESTE (tipo = 'CARGA_TESTE') e pode não bater
---    com as coordenadas. Quem quiser o endereço real troca a linha CARGA_TESTE da própria empresa.
+-- 3. public.endereco principal, para quem ainda não tem: só a latitude e a longitude do tenant
+--    (tipo = 'CARGA_TESTE'). O tenant não guarda cidade nem UF, então elas ficam nulas; quem
+--    precisar delas completa a linha CARGA_TESTE da própria empresa.
 --
 -- Só lê o schema usuarios; não cria gatilho nem objeto nele. tenant_scope tem RLS forçada, e
 -- app.auth_flow libera a leitura só dentro desta transação.
@@ -52,9 +52,9 @@ JOIN public.perfil p ON p.nome = CASE s.scope WHEN 'BUYER' THEN 'COMPRADOR'
 JOIN public.empresa e ON e.id = s.tenant_id
 ON CONFLICT (empresa_id, perfil_id) DO NOTHING;
 
--- 3. Endereço principal (cidade e UF de teste)
-INSERT INTO public.endereco (empresa_id, tipo, cidade, estado, latitude, longitude, principal)
-SELECT t.id, 'CARGA_TESTE', 'Goiânia', 'GO', t.geo_lat, t.geo_lng, TRUE
+-- 3. Endereço principal (só as coordenadas do tenant)
+INSERT INTO public.endereco (empresa_id, tipo, latitude, longitude, principal)
+SELECT t.id, 'CARGA_TESTE', t.geo_lat, t.geo_lng, TRUE
 FROM usuarios.tenant t
 JOIN public.empresa e ON e.id = t.id
 WHERE NOT EXISTS (SELECT 1 FROM public.endereco x WHERE x.empresa_id = t.id AND x.principal);
