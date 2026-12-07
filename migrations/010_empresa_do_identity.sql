@@ -13,7 +13,7 @@ DO $$
 BEGIN
     IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'portal_ddl') THEN
         CREATE SCHEMA integracao AUTHORIZATION portal_ddl;
-        GRANT SELECT, INSERT, UPDATE, DELETE ON public.empresa TO portal_ddl;
+        GRANT SELECT, INSERT, UPDATE ON public.empresa TO portal_ddl;
         GRANT SELECT, INSERT, UPDATE, DELETE ON public.empresa_perfil TO portal_ddl;
         GRANT SELECT ON public.perfil TO portal_ddl;
         PERFORM pg_catalog.set_config('role', 'portal_ddl', true);
@@ -108,17 +108,6 @@ BEGIN
     RETURN NULL;
 END $f$;
 
--- O Identity não apaga tenants (nem tem DELETE na tabela). Se alguém apagar um por manutenção,
--- a empresa sai junto; se ela já tiver demanda, pedido, endereço ou outra referência, a FK
--- recusa (23503) e o DELETE do tenant é desfeito.
-CREATE FUNCTION integracao.tenant_apagado() RETURNS trigger
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $f$
-BEGIN
-    DELETE FROM public.empresa_perfil WHERE empresa_id = OLD.id;
-    DELETE FROM public.empresa WHERE id = OLD.id;
-    RETURN NULL;
-END $f$;
-
 -- INSERT e UPDATE gravam o perfil do escopo novo; DELETE, ou UPDATE que troca escopo ou tenant,
 -- apaga o perfil do escopo antigo. (tenant_id, scope) é único em tenant_scope.
 CREATE FUNCTION integracao.escopo_para_perfil() RETURNS trigger
@@ -146,10 +135,6 @@ RESET ROLE;
 CREATE TRIGGER tenant_para_empresa
     AFTER INSERT OR UPDATE ON usuarios.tenant
     FOR EACH ROW EXECUTE FUNCTION integracao.tenant_para_empresa();
-
-CREATE TRIGGER tenant_apagado
-    AFTER DELETE ON usuarios.tenant
-    FOR EACH ROW EXECUTE FUNCTION integracao.tenant_apagado();
 
 CREATE TRIGGER escopo_para_perfil
     AFTER INSERT OR UPDATE OR DELETE ON usuarios.tenant_scope
