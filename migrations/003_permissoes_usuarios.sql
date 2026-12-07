@@ -10,9 +10,6 @@ GRANT USAGE ON SCHEMA usuarios TO identity_app;
 REVOKE DELETE ON ALL TABLES IN SCHEMA usuarios
 FROM identity_app;
 
--- Garantir que a role respeite as politicas RLS
-ALTER ROLE identity_app NOBYPASSRLS;
-
 -- Configurar a role de runtime quando existente
 DO $$
 BEGIN
@@ -39,8 +36,6 @@ BEGIN
         ON ALL TABLES IN SCHEMA usuarios
         FROM svc_usuarios;
 
-        ALTER ROLE svc_usuarios NOBYPASSRLS;
-
     ELSE
         RAISE NOTICE
             'Role svc_usuarios inexistente. Permissoes de runtime nao aplicadas.';
@@ -60,6 +55,20 @@ BEGIN
         REVOKE ALL PRIVILEGES
         ON TABLE usuarios."__EFMigrationsHistory"
         FROM svc_usuarios;
+    END IF;
+END $$;
+
+-- Validar que as roles nao podem ignorar o RLS
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT 1
+        FROM pg_roles
+        WHERE rolname IN ('identity_app', 'svc_usuarios')
+          AND rolbypassrls = true
+    ) THEN
+        RAISE EXCEPTION
+            'Erro de seguranca: role da Autenticacao possui BYPASSRLS.';
     END IF;
 END $$;
 
