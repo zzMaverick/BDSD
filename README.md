@@ -106,11 +106,11 @@ O hash da especificação e os hashes dos scripts executados estão em `evidenci
 
 ## Schema usuarios (Identity-Service)
 
-As migrations 003 a 005 criam o schema `usuarios` do `usuarios-service` (issues #3 e #15): o DDL gerado pelo EF Core, a migration `AddUserProvisioning` e os privilégios de runtime. O serviço conecta como `svc_usuarios` e usa a role `identity_app` nas tabelas com RLS por tenant. A migration 005 aborta se uma das duas roles tiver `BYPASSRLS` ou `SUPERUSER`, e só concede privilégios ao `svc_usuarios` se a role já existir. O `usuarios-service` não usa `public.empresa` nem `public.perfil`. O `seed-demo.sql` do Identity-Service não é aplicado.
+As migrations 001 a 004 criam o schema `usuarios` do `usuarios-service` (issues #3 e #15) e são as mesmas da `main`, já aplicadas no RDS: o DDL gerado pelo EF Core, a migration `AddUserProvisioning`, os privilégios de runtime e a leitura do histórico do EF Core pelo `svc_usuarios`. O serviço conecta como `svc_usuarios` e usa a role `identity_app` nas tabelas com RLS por tenant. A migration 003 aborta se uma das duas roles tiver `BYPASSRLS`. O `usuarios-service` não usa `public.empresa` nem `public.perfil`. O `seed-demo.sql` do Identity-Service não é aplicado.
 
 ## Schema demanda (demanda-service)
 
-A migration 006 cria o schema `demanda` (issue #16) só com o que não existe no `public` nem pode ser calculado dele: destino, usuário criador, cancelamento e frequência em segundos (`detalhe`), ocorrências da recorrência, idempotência do consumidor e outbox. A demanda, o comprador, o produto e a empresa ficam no `public`; a unidade da demanda é `public.produto.unidade_medida`, e o próximo slot é calculado das ocorrências. `detalhe` e `ocorrencia` têm FK para `public.demanda`.
+A migration 007 cria o schema `demanda` (issue #16) só com o que não existe no `public` nem pode ser calculado dele: destino, usuário criador, cancelamento e frequência em segundos (`detalhe`), ocorrências da recorrência, idempotência do consumidor e outbox. A demanda, o comprador, o produto e a empresa ficam no `public`; a unidade da demanda é `public.produto.unidade_medida`, e o próximo slot é calculado das ocorrências. `detalhe` e `ocorrencia` têm FK para `public.demanda`.
 
 ## Referências técnicas
 

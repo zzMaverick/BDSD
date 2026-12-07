@@ -2,7 +2,7 @@
 -- public.produto não tem peso, e as tabelas do modelo do professor não mudam. O peso unitário fica
 -- numa tabela de detalhe com o mesmo id do produto. Produto sem peso informado não tem linha aqui
 -- (o peso é opcional na API do produtos-service, RN-08). A linha sai junto com o produto.
--- A numeração pula a 011, que é a do schema mercado (PR #19).
+-- A 011 fica com o schema mercado (PR #19).
 -- Se portal_ddl existir, ele fica dono do schema e da tabela.
 BEGIN;
 
