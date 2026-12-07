@@ -4,6 +4,8 @@ Implementação do contrato DR-BD-002 v1.0, fornecido em `Requisitos_Originais.m
 
 **Validação observada: 49/50 critérios (98%).** CA-050 permanece não atendido e é crítico. Consulte `RESULTADO_VALIDACAO.md` e as evidências; o resultado não aprova a arquitetura distribuída de nove bancos.
 
+Esse resultado é da instalação base (00 a 05), gerado em outubro, antes das migrations. Desde a migration 014, o CI roda o 03, o 04 e o 05 depois de todas as migrations, num banco limpo com as roles do RDS, e confere as permissões dos serviços com `ci/verificar_permissoes.sql`. No RDS, o `public` tem também a `schema_migrations`, criada pelo runner de deploy da Infra, que o 05 conta como tabela fora do contrato.
+
 ## Arquivos
 
 | Arquivo | Finalidade |
@@ -111,6 +113,10 @@ As migrations 001 a 004 criam o schema `usuarios` do `usuarios-service` (issues 
 ## Schema demanda (demanda-service)
 
 A migration 007 cria o schema `demanda` (issue #16) só com o que não existe no `public` nem pode ser calculado dele: destino, usuário criador, cancelamento e frequência em segundos (`detalhe`), ocorrências da recorrência, idempotência do consumidor e outbox. A demanda, o comprador, o produto e a empresa ficam no `public`; a unidade da demanda é `public.produto.unidade_medida`, e o próximo slot é calculado das ocorrências. `detalhe` e `ocorrencia` têm FK para `public.demanda`.
+
+## Schema negociacao (negociacao-service)
+
+A migration 006 criou `negociacao_detalhe`, `negociacao_lance` e `negociacao_proposta` no `public`, fora do contrato. A 014 move as três para o schema `negociacao` (issues #13 e #23), com os mesmos dados, FKs e índices, e o `public` volta às 13 tabelas do DR-BD-002. Só o `svc_negociacao` tem acesso, com SELECT, INSERT e UPDATE; leitura por outro serviço entra numa migration nova, combinada na #13.
 
 ## Referências técnicas
 
