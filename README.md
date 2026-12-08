@@ -132,7 +132,9 @@ O modo `--organizacao` cria um cluster descartável em PostgreSQL 17 na máquina
 python .\06_executar_testes.py --organizacao --bin-dir "C:\Program Files\PostgreSQL\17\bin"
 ```
 
-Os scripts em `qa/` usam dados fictícios. O log registra a instalação, as verificações de compatibilidade e o limite atual do acesso a `demanda.detalhe` após a troca de papel. O aceite do fluxo completo é do QA.
+O ensaio de Demanda usa o login `svc_demanda` com dois compradores fictícios. A política da [demanda](seguranca_lab/01_rls_demanda.sql) e seu [complemento da migration 007](seguranca_lab/11_rls_detalhe_ocorrencia.sql) protegem a demanda, o detalhe e as ocorrências por empresa. O log registra as operações permitidas, a recusa de gravações em demandas alheias e a visibilidade do login sem comprador.
+
+Para a ativação no RDS, o serviço precisa obter a empresa da identidade autenticada e assumir o papel mapeado com `SET LOCAL ROLE` na transação. Cabe ao Banco e à Infra provisionar os vínculos de papéis reais. Demanda e os consumidores internos precisam validar as consultas e as operações em segundo plano (recorrência e outbox) com seus papéis. As políticas ficam fora do deploy automático até essa validação.
 
 ## Referências técnicas
 

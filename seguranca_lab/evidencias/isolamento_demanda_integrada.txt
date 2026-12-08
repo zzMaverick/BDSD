@@ -1,0 +1,16 @@
+{
+  "banco": "portal_b2b_qa",
+  "postgresql": "postgres (PostgreSQL) 17rc1",
+  "criterios_sql_passaram": 47,
+  "ensaios": [
+    "contrato híbrido de Mercado",
+    "RLS de Demanda por comprador"
+  ],
+  "limite": "Verificação SQL com dados fictícios. O aceite de integração é do QA."
+}
+
+[2026-12-08T19:42:38.429041+00:00] verificar_demanda.sql
+Comprador A gravou e consultou seus dados. As três escritas em demanda alheia foram recusadas.
+Comprador B leu apenas suas linhas na mesma conexão. O detalhe de A ficou protegido.
+Login do serviço sem comprador voltou a enxergar zero linhas nas três tabelas.
+exit_code=0
