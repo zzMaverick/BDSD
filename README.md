@@ -2,7 +2,7 @@
 
 Implementação do contrato DR-BD-002 v1.0, fornecido em `Requisitos_Originais.md`. Alvo: **PostgreSQL 17.6**, banco **portal_b2b**, schema **public**. São 13 tabelas, 107 colunas, 13 PKs UUID, 5 unicidades adicionais, 4 CHECKs, 25 FKs e 19 índices de apoio.
 
-**Validação observada: 49/50 critérios (98%).** CA-050 permanece não atendido e é crítico. Consulte `RESULTADO_VALIDACAO.md` e as evidências; o resultado não aprova a arquitetura distribuída de nove bancos.
+**Validação histórica do baseline: 49/50 critérios (98%).** CA-050 permanece pendente. Os resultados da entrega base estão em `RESULTADO_VALIDACAO.md`. A instalação integrada com migrations tem testes próprios no workflow.
 
 ## Arquivos
 
@@ -104,13 +104,25 @@ O ambiente usado aqui foi um contêiner com apenas o UID 0 mapeado. Para executa
 
 O hash da especificação e os hashes dos scripts executados estão em `evidencias/resultado.json`. As evidências correspondem à geração e execução deste pacote. Os requisitos e o denominador de 50 critérios foram preservados; percentuais de experimentos anteriores não foram reutilizados.
 
-## Schema usuarios (Identity-Service)
+## Integração e auditoria
 
-As migrations 001 a 004 criam o schema `usuarios` do `usuarios-service` (issues #3 e #15) e são as mesmas da `main`, já aplicadas no RDS: o DDL gerado pelo EF Core, a migration `AddUserProvisioning`, os privilégios de runtime e a leitura do histórico do EF Core pelo `svc_usuarios`. O serviço conecta como `svc_usuarios` e usa a role `identity_app` nas tabelas com RLS por tenant. A migration 003 aborta se uma das duas roles tiver `BYPASSRLS`. O `usuarios-service` não usa `public.empresa` nem `public.perfil`. O `seed-demo.sql` do Identity-Service não é aplicado.
+O [mapa de migrations](migrations/README.md) descreve os contratos por schema e a ordem do deploy. O [inventário de permissões](auditoria/permissoes_public.sql) consulta o catálogo e os privilégios efetivos e padrão do schema `public`.
 
-## Schema demanda (demanda-service)
+Para repetir o inventário em uma conexão já configurada, use `psql -XqAt -v ON_ERROR_STOP=1 -d "service=bdsd_auditoria" -f auditoria/catalogo.sql`. O resultado é JSON, obtido em transação somente leitura. Configure o serviço libpq e a credencial conforme o [guia de acesso ao RDS da Infra](https://github.com/Printf-PedroCardoso/portal-b2b-kit-infra/blob/main/docs/GUIA-ACESSO-RDS-DBA.md).
 
-A migration 007 cria o schema `demanda` (issue #16) só com o que não existe no `public` nem pode ser calculado dele: destino, usuário criador, cancelamento e frequência em segundos (`detalhe`), ocorrências da recorrência, idempotência do consumidor e outbox. A demanda, o comprador, o produto e a empresa ficam no `public`; a unidade da demanda é `public.produto.unidade_medida`, e o próximo slot é calculado das ocorrências. `detalhe` e `ocorrencia` têm FK para `public.demanda`.
+Para testar a instalação **em um cluster isolado**, aplique 01 e 02, crie os papéis de teste com `ci/criar_papeis.sql` e execute os arquivos `migrations/*.sql` em ordem de nome. Em seguida, confira os privilégios, carregue 03 e rode as verificações da integração:
+
+```sh
+psql -X -v ON_ERROR_STOP=1 -h localhost -U seu_usuario -d portal_b2b -f ci/verificar_permissoes.sql
+psql -X -v ON_ERROR_STOP=1 -h localhost -U seu_usuario -d portal_b2b -f 03_dados_demonstracao.sql
+psql -X -v ON_ERROR_STOP=1 -h localhost -U seu_usuario -d portal_b2b -f ci/verificar_fluxo_sql.sql
+psql -X -v ON_ERROR_STOP=1 -v ambiente_teste=isolado -v escopo=integracao -h localhost -U seu_usuario -d portal_b2b -f 05_testes_aceitacao.sql
+psql -X -v ON_ERROR_STOP=1 -h localhost -U seu_usuario -d portal_b2b -f ci/verificar_rls_demanda.sql
+```
+
+O modo integrado exige as três tabelas de Negociação da 006, admite `public.schema_migrations` e mantém as verificações das 13 tabelas do baseline. Para testar somente o baseline, omita `-v escopo=integracao`.
+
+O teste de RLS roda por último. Ele usa os papéis e dados fictícios de `seguranca_lab/` e valida dois compradores na mesma conexão do pool.
 
 ## Referências técnicas
 
