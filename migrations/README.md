@@ -23,6 +23,6 @@ O runner usa os caminhos dos arquivos SQL e seus checksums em `public.schema_mig
 | 017 | `usuarios` | Retira INSERT e UPDATE de `svc_usuarios` em `service_account`. Verifica privilégios efetivos, inclusive de coluna e herdados (#28) |
 | 018 | `public` | Retira os privilégios diretos atribuídos a `identity_app` pela 015. Os privilégios de `svc_usuarios` concedidos pelo kit dependem da revisão com a Infra (#27) |
 | 019 | `fornecimentos` | Permite que `svc_negociacao` grave o vínculo com a oferta publicada. O adaptador precisa fazer a gravação na transação do fornecimento (#13 e #25) |
-| 020 | `usuarios` | Aceita o tópico `empresa_atualizada` na outbox existente e mantém os cinco tópicos anteriores (#27) |
+| 020 | `usuarios` | Aceita `empresa_atualizada`, mantém os cinco tópicos anteriores e registra `20261208101733_AddEmpresaAtualizadaTopic` no histórico do EF Core. Aplicar antes do deploy do Identity com `AUTO_MIGRATE=false` (#27 e #30) |
 
 As três tabelas da 006 mantêm o nome qualificado exigido pelo adaptador. A 017 pode ser repetida pelo runner. A revisão das permissões do kit e a ativação da política de RLS em integração exigem ensaios com os papéis e adaptadores dos serviços. [Inventário de permissões](../auditoria/permissoes_public.sql)

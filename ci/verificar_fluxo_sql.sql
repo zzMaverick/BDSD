@@ -1,6 +1,19 @@
 -- Executado após a massa fictícia do 03 no PostgreSQL descartável do CI.
 BEGIN;
 
+SET LOCAL ROLE svc_usuarios;
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM usuarios."__EFMigrationsHistory"
+        WHERE migration_id = '20261208101733_AddEmpresaAtualizadaTopic'
+          AND product_version = '10.0.13'
+    ) THEN
+        RAISE EXCEPTION 'O Identity não encontra a migration EF da #30.';
+    END IF;
+END
+$$;
+
 SET LOCAL ROLE identity_app;
 
 INSERT INTO usuarios.outbox_message (id, topic, partition_key, headers, payload, created_at)
