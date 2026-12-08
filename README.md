@@ -124,6 +124,16 @@ O modo integrado exige as três tabelas de Negociação da 006, admite `public.s
 
 O teste de RLS roda por último. Ele usa os papéis e dados fictícios de `seguranca_lab/` e valida dois compradores na mesma conexão do pool.
 
+## Ensaios locais de organização para QA
+
+O modo `--organizacao` cria um cluster descartável em PostgreSQL 17 na máquina local, aplica o baseline e as migrations e roda a aceitação integrada. Ele também verifica os dados que o Mercado lê do modelo compartilhado e os efeitos do RLS de Demanda ao assumir o papel de cada comprador. O executor inicia e encerra a instância local e guarda os resultados em uma pasta de evidências.
+
+```powershell
+python .\06_executar_testes.py --organizacao --bin-dir "C:\Program Files\PostgreSQL\17\bin"
+```
+
+Os scripts em `qa/` usam dados fictícios. O log registra a instalação, as verificações de compatibilidade e o limite atual do acesso a `demanda.detalhe` após a troca de papel. O aceite do fluxo completo é do QA.
+
 ## Referências técnicas
 
 - psql e ON_ERROR_STOP: https://www.postgresql.org/docs/17/app-psql.html
