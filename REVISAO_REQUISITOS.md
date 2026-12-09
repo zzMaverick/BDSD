@@ -2,7 +2,7 @@
 
 ## 1. Objetivo
 
-Este documento registra a proposta de revisão dos requisitos relacionados à arquitetura e ao isolamento dos dados do Portal B2B, em resposta à issue #1, aberta pela equipe de QA.
+Este documento registra a revisão dos requisitos relacionados à arquitetura e ao isolamento dos dados do Portal B2B, em resposta à issue #1, aberta pela equipe de QA.
 
 ## 2. Especificação original
 
@@ -23,7 +23,7 @@ A adoção dessa arquitetura busca facilitar a integração entre os microsservi
 
 Dessa forma, a revisão do RNF-002 e do CA-050 busca adequar a documentação à arquitetura implementada, preservando os objetivos de segurança, integridade e controle de acesso aos dados.
 
-## 4. Proposta de revisão
+## 4. Requisitos revisados
 
 ### RNF-002 — Controle de acesso por domínio
 
@@ -61,7 +61,7 @@ O atendimento ao critério revisado depende da validação das permissões efeti
 - **Equipe responsável:** Banco de Dados.
 - **Equipe solicitante:** QA.
 - **Arquitetura adotada:** Banco lógico compartilhado.
-- **Status da revisão:** Aguardando formalização.
+- **Status da revisão:** Em revisão pela equipe de Banco de Dados.
 - **Validação do critério revisado:** Pendente.
 
 ## 8. Histórico de revisão
@@ -69,3 +69,4 @@ O atendimento ao critério revisado depende da validação das permissões efeti
 | Data | Alteração | Responsável |
 | --- | --- | --- |
 | 09/12/2026 | Revisão proposta para o RNF-002 e o CA-050, visando à adequação dos requisitos à arquitetura adotada. | Equipe de Banco de Dados |
+| 09/12/2026 | Atualização da especificação dos requisitos para adequação à arquitetura adotada, submetida à revisão da equipe de Banco de Dados. | Equipe de Banco de Dados |
