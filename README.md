@@ -112,6 +112,10 @@ As migrations 001 a 004 criam o schema `usuarios` do `usuarios-service` (issues 
 
 A migration 007 cria o schema `demanda` (issue #16) só com o que não existe no `public` nem pode ser calculado dele: destino, usuário criador, cancelamento e frequência em segundos (`detalhe`), ocorrências da recorrência, idempotência do consumidor e outbox. A demanda, o comprador, o produto e a empresa ficam no `public`; a unidade da demanda é `public.produto.unidade_medida`, e o próximo slot é calculado das ocorrências. `detalhe` e `ocorrencia` têm FK para `public.demanda`.
 
+## Revisão dos requisitos — RNF-002 e CA-050
+
+Em decorrência das adequações arquiteturais realizadas durante a integração dos microsserviços, foi elaborada uma proposta de revisão do RNF-002 e do CA-050, relacionados ao isolamento dos dados e ao controle de acesso por domínio. A proposta considera a arquitetura de banco lógico compartilhado adotada no projeto, preservando os objetivos de segurança e controle de acesso. O detalhamento da proposta, sua justificativa técnica e os critérios de validação estão disponíveis no documento [Revisão de Requisitos](REVISAO_REQUISITOS.md). Issue relacionada: #1.
+
 ## Referências técnicas
 
 - psql e ON_ERROR_STOP: https://www.postgresql.org/docs/17/app-psql.html
