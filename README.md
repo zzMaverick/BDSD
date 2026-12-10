@@ -1,8 +1,8 @@
 # Banco de dados do Portal B2B
 
-Implementação do contrato DR-BD-002 v1.0, fornecido em `Requisitos_Originais.md`. Alvo: **PostgreSQL 17.6**, banco **portal_b2b**, schema **public**. São 13 tabelas, 107 colunas, 13 PKs UUID, 5 unicidades adicionais, 4 CHECKs, 25 FKs e 19 índices de apoio.
+Implementação inicial do contrato DR-BD-002 v1.0. Alvo original: **PostgreSQL 17.6**, banco **portal_b2b**, schema **public**. A estrutura inicial contém 13 tabelas, 107 colunas, 13 PKs UUID, 5 unicidades adicionais, 4 CHECKs, 25 FKs e 19 índices de apoio.
 
-**Validação observada: 49/50 critérios (98%).** CA-050 permanece não atendido e é crítico. Consulte `RESULTADO_VALIDACAO.md` e as evidências; o resultado não aprova a arquitetura distribuída de nove bancos.
+**Resultado histórico da versão 1.0: 49/50 critérios (98%).** O CA-050 daquela versão recebeu zero. A validação do CA-050 da versão 1.1 está pendente. [Resultado da versão 1.0](RESULTADO_VALIDACAO.md) · [Roteiro de validação da versão 1.1](REVISAO_REQUISITOS.md#5-critérios-de-validação)
 
 ## Arquivos
 
@@ -15,7 +15,8 @@ Implementação do contrato DR-BD-002 v1.0, fornecido em `Requisitos_Originais.m
 | 04_consultas_validacao.sql | Q-001, Q-002, Q-003 e inspeção do catálogo Q-004. |
 | 05_testes_aceitacao.sql | Verificador psql para 47 critérios, erros SQLSTATE e transações. |
 | 06_executar_testes.py | Cria um cluster nativo novo, executa os scripts e comprova persistência após reinício. |
-| Requisitos_Originais.md | Cópia integral e inalterada da especificação recebida. |
+| Requisitos_Originais.md | Especificação dos requisitos do banco de dados, com revisão documentada. |
+| REVISAO_REQUISITOS.md | Justificativa técnica, histórico e critérios de validação da revisão do RNF-002 e do CA-050. |
 | RESULTADO_VALIDACAO.md | Resultado observado e matriz dos 50 critérios. |
 | evidencias/ | Logs, CSV de resultados, metadados, hashes e descrição do ambiente. |
 | SHA256SUMS.txt | Hashes do conteúdo entregue, sem incluir o próprio arquivo de hashes. |
@@ -50,9 +51,11 @@ A instalação não é idempotente. Rodar novamente a criação, a estrutura ou 
 
 Os arquivos 00 a 04 contêm SQL para execução na conexão indicada. O arquivo 05 contém também metacomandos específicos de psql e não deve ser colado no Query Tool do pgAdmin. Use psql ou o PSQL Tool do pgAdmin para esse arquivo.
 
-## Experimento isolado com todos os testes
+## Experimento isolado da versão 1.0
 
-O caminho recomendado é o executor Python. Ele usa um **cluster novo**, sem se conectar ao banco de trabalho do grupo. Requisitos adicionais: Python 3.9 ou superior e os binários `initdb`, `pg_ctl`, `psql` e `postgres` do PostgreSQL 17.6. Não são necessários pacotes pip. No Linux, execute com usuário sem privilégios de root.
+O executor Python reproduz o ensaio do modelo inicial com os critérios da versão 1.0. Para reproduzir o pacote histórico com os mesmos arquivos e hashes, use a [revisão original](https://github.com/zzMaverick/BDSD/tree/c07e0e30fe1db32a1bdbac9a5a886779d75d7842).
+
+O executor usa um **cluster novo**, separado do banco de trabalho do grupo. Requisitos adicionais: Python 3.9 ou superior e os binários `initdb`, `pg_ctl`, `psql` e `postgres` do PostgreSQL 17.6. Não são necessários pacotes pip. No Linux, execute com usuário sem privilégios de root.
 
 Windows, usando PowerShell e ajustando a pasta de instalação se necessário:
 
@@ -70,7 +73,7 @@ A pasta de trabalho informada precisa **não existir**. O executor recusa pasta 
 
 O isolamento de teste usa escuta somente em 127.0.0.1 e autenticação trust no cluster local descartável. Ele não configura hospedagem ou credenciais de produção. As variáveis de conexão PostgreSQL herdadas são removidas do processo de teste; host, porta, banco e usuário são definidos explicitamente.
 
-Os resultados ficam em `teste_b2b_01/evidencias`. `execucao.log` registra as etapas e códigos de saída; `resultados_sql.csv` reúne os 47 critérios SQL; `matriz_aceitacao.csv` inclui os 50 critérios; `resultado.json` informa ambiente, valores anteriores/posteriores ao reinício e hashes dos arquivos executados. A execução retorna código 0 quando comprova 49 critérios e registra CA-050 como não atendido. Esse código indica sucesso da validação do escopo implementado, não aprovação dos 50 critérios.
+Os resultados ficam em `teste_b2b_01/evidencias`. `execucao.log` registra as etapas e códigos de saída; `resultados_sql.csv` reúne os 47 critérios SQL; `matriz_aceitacao.csv` inclui os 50 critérios; `resultado.json` informa ambiente, valores anteriores/posteriores ao reinício e hashes dos arquivos executados. A execução retorna código 0 quando comprova 49 critérios e registra CA-050 como não atendido. Esse resultado corresponde à versão 1.0. A matriz gerada pelo executor usa a redação histórica do CA-050.
 
 O teste de SAVEPOINT produz deliberadamente um erro de unicidade. Somente essa instrução suspende ON_ERROR_STOP. O verificador salva o SQLSTATE, executa ROLLBACK TO SAVEPOINT, exige 23505, corrige a inserção e conclui com COMMIT. Um erro diferente ou a aceitação indevida fazem o teste falhar. Os demais testes negativos usam subtransações e propagam qualquer SQLSTATE diferente do esperado.
 
@@ -92,17 +95,17 @@ Em Q-001, a compradora aparece com dois perfis. Em Q-002, comprador e fornecedor
 
 O arquivo 05 não é uma carga de uso real: ele deixa dois perfis adicionais de teste, TESTE_COMMIT e TESTE_SAVEPOINT, e altera o telefone da compradora para 62911110044 para comprovar confirmação. O saldo de fornecimento retorna a 100. Os perfis adicionais existem somente na execução experimental; o arquivo 02 continua inserindo exatamente os três perfis obrigatórios. Para repetir o experimento, use outro cluster novo.
 
-## Resultado observado e limites
+## Resultado histórico da versão 1.0
 
 Nesta entrega, a execução em PostgreSQL 17.6 nativo comprovou CA-001 a CA-049, incluindo o contrato das 13 tabelas, inclusões automáticas de UUID, campos opcionais nulos, padrões, quatro casas decimais, erros 23505/23503/23502/23514, consultas e transações. CA-045 foi comprovado com encerramento normal e reabertura do servidor, sem alegação de recuperação após pane ou restauração de backup.
 
-CA-050 recebeu zero. O contrato exige manter o modelo relacional único e suas FKs. Uma distribuição em nove bancos requer nova especificação dos contratos entre domínios, das projeções/validações e dos eventos. Criar schemas ou remover FKs não resolveria esse critério. A pendência é crítica e permanece explícita, mesmo com conformidade numérica de 98%.
+CA-050 recebeu zero na versão 1.0, que exigia nove bancos independentes. A situação da versão 1.1 é acompanhada na [revisão de requisitos](REVISAO_REQUISITOS.md).
 
 Não foram acrescentados triggers, cálculos automáticos de total/comissão, validação de perfil por FK, baixa automática de estoque, validação de formato de CNPJ, domínio fechado de status, exclusividade de endereço principal ou unicidades que o documento não solicita. Permanecem lacunas de negócio já declaradas, como unidade de raio_atendimento, faixas de avaliação, coerência entre produtos/participantes e relação entre cotação selecionada e solicitação. O banco preserva o contrato explícito.
 
 O ambiente usado aqui foi um contêiner com apenas o UID 0 mapeado. Para executar o PostgreSQL nativo nesse namespace, houve uma adaptação de UID limitada ao ambiente efêmero. Ela está descrita com transparência em `evidencias/AMBIENTE_VALIDACAO.md`, juntamente com a origem oficial da versão, o checksum, a configuração de compilação e o registro da correção de tipo no verificador CA-046 antes da execução válida. O adaptador não é carregado pelo executor entregue e não deve ser usado em produção.
 
-O hash da especificação e os hashes dos scripts executados estão em `evidencias/resultado.json`. As evidências correspondem à geração e execução deste pacote. Os requisitos e o denominador de 50 critérios foram preservados; percentuais de experimentos anteriores não foram reutilizados.
+O hash da especificação original e os hashes dos scripts executados estão em [evidencias/resultado.json](evidencias/resultado.json). O relatório e a matriz registram o resultado observado na versão 1.0.
 
 ## Schema usuarios (Identity-Service)
 
@@ -114,7 +117,7 @@ A migration 007 cria o schema `demanda` (issue #16) só com o que não existe no
 
 ## Revisão dos requisitos — RNF-002 e CA-050
 
-Em decorrência das adequações arquiteturais realizadas durante a integração dos microsserviços, foi elaborada uma proposta de revisão do RNF-002 e do CA-050, relacionados ao isolamento dos dados e ao controle de acesso por domínio. A proposta considera a arquitetura de banco lógico compartilhado adotada no projeto, preservando os objetivos de segurança e controle de acesso. O detalhamento da proposta, sua justificativa técnica e os critérios de validação estão disponíveis no documento [Revisão de Requisitos](REVISAO_REQUISITOS.md). Issue relacionada: #1.
+Na versão 1.1, o banco compartilhado `portal_b2b` usa credenciais próprias por serviço, com acesso definido por domínio. A validação do CA-050 exige comprovar as operações permitidas e o bloqueio das demais com os logins dos serviços. O roteiro liga a revisão documental da #1 à validação das permissões acompanhada na #23. [Especificação 1.1](Requisitos_Originais.md) · [Revisão e critérios de teste](REVISAO_REQUISITOS.md)
 
 ## Referências técnicas
 

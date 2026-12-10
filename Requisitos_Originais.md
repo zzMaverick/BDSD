@@ -1,4 +1,9 @@
 # Requisitos completos para gerar o banco de dados do Portal B2B
+- **Versão** 1.1
+- **Última revisão** 09/12/2026
+- **Responsável** Equipe de Banco de Dados
+
+A versão 1.1 revisa o RNF-002 e o CA-050 para a arquitetura do banco compartilhado. [Especificação v1.0 usada na validação original](https://github.com/zzMaverick/BDSD/blob/c07e0e30fe1db32a1bdbac9a5a886779d75d7842/Requisitos_Originais.md) · [Histórico e roteiro de validação](REVISAO_REQUISITOS.md)
 
 **Documento preenchido para uso direto em uma IA LLM.** Este arquivo contém a especificação necessária para gerar o modelo relacional de referência do Portal B2B. Não é o modelo em branco. As definições de campos, FKs, índices, carga e testes estão neste próprio arquivo; a geração não depende de anexar o SQL original, um JSON, um PDF ou arquivos da conversa.
 
@@ -510,7 +515,7 @@ Os critérios de operação e integração não são satisfeitos apenas por gera
 | CA-047 | RF-004 | Consulta relaciona pedido com comprador fornecedor e produto | Não |
 | CA-048 | RF-004 | Consulta retorna cotações da solicitação ordenadas por valor | Não |
 | CA-049 | RNF-001 | Criação e carga são comprovadas em servidor PostgreSQL nativo | Sim |
-| CA-050 | RNF-002 | Nove bancos com credenciais próprias impedem acesso entre domínios | Sim |
+| CA-050 | RNF-002 | Cada microsserviço possui credenciais próprias e executa somente as operações autorizadas sobre os schemas e tabelas necessários ao seu funcionamento, conforme a matriz de permissões estabelecida | Sim |
 
 ### 12.1 Resultado esperado dos casos de valores
 
@@ -536,7 +541,7 @@ Os critérios de operação e integração não são satisfeitos apenas por gera
 | RN-003 | Aplicar a nulidade definida no dicionário. |
 | RN-004 | Aplicar os quatro CHECKs definidos. |
 | RNF-001 | Comprovar criação e carga no PostgreSQL nativo. |
-| RNF-002 | Integrar nove bancos com credenciais próprias e isolamento de domínios. |
+| RNF-002 | Utilizar um banco de dados lógico compartilhado, com credenciais próprias por serviço e permissões específicas de acesso aos dados, conforme as responsabilidades de cada domínio. |
 
 Os códigos nesta tabela são os identificadores usados na matriz de aceitação. As regras explicativas da seção 7 detalham seu conteúdo e seus limites.
 
@@ -556,9 +561,9 @@ A arquitetura geral organiza o portal em nove domínios. A correspondência abai
 | Logística e frete | solicitacao_frete, cotacao_frete; a propriedade da cotação precisa ser conciliada com Transportadoras. |
 | Transportadoras | transportadora |
 
-**RNF-002 e CA-050:** o banco único gerado por esta especificação não atende à distribuição em nove bancos independentes. Registrar CA-050 como não atendido enquanto essa transformação não existir. Não apresentar o resultado do modelo único como aprovação da arquitetura distribuída. A prova posterior precisa mostrar banco e papel de cada domínio e tentativas de acesso indevido realmente rejeitadas.
+**RNF-002 e CA-050:** a arquitetura adotada utiliza um banco de dados lógico compartilhado, denominado `portal_b2b`, com organização dos dados em schemas, credenciais próprias por microsserviço e controle de acesso por meio de roles e permissões do PostgreSQL.
 
-Para uma implementação distribuída, as FKs entre domínios precisariam ser substituídas por contratos explícitos de validação, projeção e atualização dos dados. Também seria necessário definir os dados de Mercado, a persistência de lances e o tratamento de eventos. Essas decisões dependem dos módulos envolvidos e de uma revisão desta especificação. Não inventar esses contratos para afirmar conclusão de CA-050.
+O isolamento dos domínios deverá ser garantido pelas permissões concedidas a cada serviço, conforme suas responsabilidades e necessidades de acesso. A validação do CA-050 deverá comprovar a execução das operações autorizadas e o bloqueio das operações não autorizadas, com registro das evidências dos testes. A integração entre os microsserviços deverá respeitar os contratos de comunicação e as responsabilidades estabelecidas para cada domínio. As alterações estruturais necessárias deverão ser realizadas por meio de migrations versionadas. A revisão destes requisitos está documentada em [REVISAO_REQUISITOS.md](REVISAO_REQUISITOS.md).
 
 CA-049, por sua vez, pode ser comprovado pela execução dos scripts em PostgreSQL nativo, em uma instalação de teste identificada. Se o código só for gerado ou executado em PGlite, registrar o item como não comprovado.
 
