@@ -34,18 +34,26 @@ def ensaiar_organizacao(psql, run, evidence, version):
     if len(rows) != 47 or any(row['atendido'] != 't' for row in rows):
         raise RuntimeError('A instalação integrada não passou nos 47 critérios SQL.')
 
+    run(connection + ['-f', ROOT / 'ci/verificar_auditoria.sql'], 'Auditoria e integridade dos gatilhos')
     for name in ('verificar_mercado.sql', 'verificar_demanda.sql'):
         run(connection + ['-f', ROOT / 'qa' / name], name)
+    # A evidência das recusas precisa sobreviver ao ROLLBACK do teste SQL.
+    audit_log = (evidence / 'servidor.log').read_text(encoding='utf-8', errors='replace').splitlines()
+    denied = [line for line in audit_log if 'BDSD_AUDITORIA_DDL_RECUSADO login=portal_ddl ' in line
+              and 'tabela=transportadoras.ci_integridade_trilha' in line]
+    if not (any('comando=ALTER TABLE ' in line for line in denied)
+            and sum('comando=DROP TRIGGER ' in line for line in denied) == 2):
+        raise RuntimeError('O log do servidor não confirmou as recusas de DDL da auditoria.')
     result = {
         'banco': 'portal_b2b_qa',
         'postgresql': version,
         'criterios_sql_passaram': len(rows),
-        'ensaios': ['RLS por serviço antes e depois dos GRANTs da Infra', 'contrato híbrido de Mercado', 'RLS de Demanda por comprador'],
+        'ensaios': ['auditoria de DML e proteção dos gatilhos', 'RLS por serviço antes e depois dos GRANTs da Infra', 'contrato híbrido de Mercado', 'RLS de Demanda por comprador'],
         'limite': 'Verificação SQL com dados fictícios. O aceite de integração é do QA.',
     }
     (evidence / 'organizacao.json').write_text(
         json.dumps(result, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-    print('47/47 critérios SQL e ensaios locais de Mercado e RLS concluídos.')
+    print('47/47 critérios SQL e ensaios locais de auditoria, Mercado e RLS concluídos.')
     print('Evidências: ' + str(evidence))
     return 0
 
