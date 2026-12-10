@@ -13,6 +13,12 @@ As migrations 017 a 020 correspondem aos arquivos do [deploy de integração](ht
 
 Para cada patch, execute `git apply --check /caminho/do/arquivo.patch` na raiz do projeto de destino e depois `git apply /caminho/do/arquivo.patch`. Os patches são arquivos de integração. O runner do BDSD não os executa.
 
+## Correção de uma instalação que já recebeu a 021
+
+A [migration 024](../../migrations/024_preservar_leitura_empresa.sql) recompõe as permissões de leitura de `public.empresa` para os três logins afetados e preserva a lista de colunas nas reaplicações do kit antigo. Logística e Transportadoras leem `id`, `nome_fantasia`, `razao_social` e `telefone`. Fornecimentos lê `id`. A verificação usa `has_column_privilege` e dispensa a consulta de valores sensíveis. Uma permissão herdada que sobreviva à correção dos privilégios diretos faz a transação falhar para revisão.
+
+A atualização do script instalado na app1 está no [PR da Infra](https://github.com/Printf-PedroCardoso/portal-b2b-kit-infra/pull/18). A versão do adaptador que consulta a função da 021 está no [PR de Produtos](https://github.com/davicalvarenga/Sistema-MicServ-SD/pull/73). Após a publicação da imagem, confira `com_movimentacao` na consulta e na listagem de um produto com pedido conhecido. A [issue #34](https://github.com/zzMaverick/BDSD/issues/34) acompanha a implantação.
+
 ## Validação local
 
 Na raiz do BDSD, com os binários do PostgreSQL 17.6, execute

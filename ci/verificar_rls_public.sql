@@ -23,6 +23,20 @@ DECLARE
     papel text;
     tabela text;
 BEGIN
+    -- Valida a ACL efetiva sem ler valores de credenciais. Esta função roda
+    -- antes e depois das permissões do kit, sobre o mesmo banco descartável.
+    FOREACH papel IN ARRAY ARRAY['svc_logistica', 'svc_transportadoras', 'svc_fornecimentos'] LOOP
+        IF EXISTS (
+            SELECT FROM pg_attribute a
+            WHERE a.attrelid = 'public.empresa'::regclass AND a.attnum > 0 AND NOT a.attisdropped
+              AND has_column_privilege(papel, a.attrelid, a.attnum, 'SELECT') IS DISTINCT FROM
+                  (a.attname = 'id' OR (papel <> 'svc_fornecimentos'
+                   AND a.attname IN ('nome_fantasia', 'razao_social', 'telefone')))
+        ) THEN
+            RAISE EXCEPTION 'Leitura por coluna fora da matriz da 021 para %.', papel;
+        END IF;
+    END LOOP;
+
     FOREACH tabela IN ARRAY ARRAY[
         'perfil', 'empresa', 'empresa_perfil', 'endereco', 'categoria_produto', 'produto',
         'processo_negociacao', 'negociacao_detalhe', 'negociacao_lance', 'negociacao_proposta',

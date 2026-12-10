@@ -27,6 +27,7 @@ O runner usa os caminhos dos arquivos SQL e seus checksums em `public.schema_mig
 | 021 | `public` | [RLS por serviço](021_rls_public_por_servico.sql) nas 16 tabelas de negócio. Aplica a [matriz da #25](https://github.com/zzMaverick/BDSD/issues/25) e a [decisão de cadastro da #27](https://github.com/zzMaverick/BDSD/issues/27#issuecomment-7572344442) |
 | 022 | `auditoria` | [Trilha de auditoria por trigger](022_trilha_auditoria.sql) (Aula 09, slides 7, 20 e 22). Registra INSERT, UPDATE, DELETE e TRUNCATE de todas as tabelas de negócio dos schemas de domínio e das extensões do `public`. Não altera colunas nem dados de nenhuma tabela. As 13 tabelas base do DR-BD-002 ficam fora |
 | 023 | `auditoria` | [Proteção dos gatilhos](023_proteger_gatilhos_auditoria.sql). Recusa DDL que interrompa a trilha de linhas ou de TRUNCATE e identifica a tentativa no log do PostgreSQL (#35) |
+| 024 | `public.empresa` | [Leitura por coluna](024_preservar_leitura_empresa.sql). Restabelece a lista da 021 para Logística, Transportadoras e Fornecimentos quando o kit concede leitura ampla. O teste de RLS confere a ACL efetiva antes e depois do GRANT do kit (#34) |
 
 ## Implantação da 021
 
