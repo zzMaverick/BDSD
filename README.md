@@ -106,6 +106,8 @@ O hash da especificação e os hashes dos scripts executados estão em `evidenci
 
 ## Integração e auditoria
 
+A [entrega do Banco de Dados](auditoria/ENTREGA_BANCO.md) registra as migrations aplicadas, as evidências dos testes e as pendências de integração.
+
 O [mapa de migrations](migrations/README.md) descreve os contratos por schema e a ordem do deploy. O [inventário de permissões](auditoria/permissoes_public.sql) consulta o catálogo e os privilégios efetivos e padrão do schema `public`.
 
 Para repetir o inventário em uma conexão já configurada, use `psql -XqAt -v ON_ERROR_STOP=1 -d "service=bdsd_auditoria" -f auditoria/catalogo.sql`. O resultado é JSON, obtido em transação somente leitura. Configure o serviço libpq e a credencial conforme o [guia de acesso ao RDS da Infra](https://github.com/Printf-PedroCardoso/portal-b2b-kit-infra/blob/main/docs/GUIA-ACESSO-RDS-DBA.md).
