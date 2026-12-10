@@ -125,6 +125,10 @@ Para validar as migrations e as políticas em um PostgreSQL 17.6 descartável, e
 python3 06_executar_testes.py --bin-dir /caminho/para/postgresql-17.6/bin --organizacao
 ```
 
+## Trilha de auditoria
+
+A [migration 022](migrations/022_trilha_auditoria.sql) registra no schema `auditoria` quem inseriu, alterou ou apagou dados de negócio, quando, e o estado antes e depois, seguindo a Aula 09 (slides 7, 20 e 22). As tabelas existentes não foram alteradas, e as 13 tabelas base do DR-BD-002 ficam fora porque o contrato proíbe trigger nelas. Consulta, cobertura, dados ocultos e limites estão em [migrations/README.md](migrations/README.md#trilha-de-auditoria-022).
+
 ## Revisão dos requisitos — RNF-002 e CA-050
 
 Na versão 1.1, o banco compartilhado `portal_b2b` usa credenciais próprias por serviço, com acesso definido por domínio. A validação do CA-050 exige comprovar as operações permitidas e o bloqueio das demais com os logins dos serviços. O roteiro liga a revisão documental da #1 à validação das permissões acompanhada na #23. [Especificação 1.1](Requisitos_Originais.md) · [Revisão e critérios de teste](REVISAO_REQUISITOS.md)
