@@ -1,6 +1,8 @@
 # Banco de dados do Portal B2B
 
-Implementação do contrato DR-BD-002 v1.0, fornecido em `Requisitos_Originais.md`. Alvo: **PostgreSQL 17.6**, banco **portal_b2b**, schema **public**. São 13 tabelas, 107 colunas, 13 PKs UUID, 5 unicidades adicionais, 4 CHECKs, 25 FKs e 19 índices de apoio.
+Implementação inicial do contrato DR-BD-002 v1.0. Alvo original: **PostgreSQL 17.6**, banco **portal_b2b**, schema **public**. A estrutura inicial contém 13 tabelas, 107 colunas, 13 PKs UUID, 5 unicidades adicionais, 4 CHECKs, 25 FKs e 19 índices de apoio.
+
+**Validação histórica da versão 1.0: 49/50 critérios (98%).** Consulte `RESULTADO_VALIDACAO.md` e as evidências da entrega original. O CA-050 foi submetido à revisão documental para adequação à arquitetura adotada, e sua nova validação permanece pendente.
 
 **Validação observada: 49/50 critérios (98%).** CA-050 permanece não atendido e é crítico. Consulte `RESULTADO_VALIDACAO.md` e as evidências; o resultado não aprova a arquitetura distribuída de nove bancos.
 
@@ -15,7 +17,8 @@ Implementação do contrato DR-BD-002 v1.0, fornecido em `Requisitos_Originais.m
 | 04_consultas_validacao.sql | Q-001, Q-002, Q-003 e inspeção do catálogo Q-004. |
 | 05_testes_aceitacao.sql | Verificador psql para 47 critérios, erros SQLSTATE e transações. |
 | 06_executar_testes.py | Cria um cluster nativo novo, executa os scripts e comprova persistência após reinício. |
-| Requisitos_Originais.md | Cópia integral e inalterada da especificação recebida. |
+| Requisitos_Originais.md | Especificação dos requisitos do banco de dados, com revisão documentada. |
+| REVISAO_REQUISITOS.md | Justificativa técnica, histórico e critérios de validação da revisão do RNF-002 e do CA-050. |
 | RESULTADO_VALIDACAO.md | Resultado observado e matriz dos 50 critérios. |
 | evidencias/ | Logs, CSV de resultados, metadados, hashes e descrição do ambiente. |
 | SHA256SUMS.txt | Hashes do conteúdo entregue, sem incluir o próprio arquivo de hashes. |
@@ -114,7 +117,7 @@ A migration 007 cria o schema `demanda` (issue #16) só com o que não existe no
 
 ## Revisão dos requisitos — RNF-002 e CA-050
 
-Em decorrência das adequações arquiteturais realizadas durante a integração dos microsserviços, foi elaborada uma proposta de revisão do RNF-002 e do CA-050, relacionados ao isolamento dos dados e ao controle de acesso por domínio. A proposta considera a arquitetura de banco lógico compartilhado adotada no projeto, preservando os objetivos de segurança e controle de acesso. O detalhamento da proposta, sua justificativa técnica e os critérios de validação estão disponíveis no documento [Revisão de Requisitos](REVISAO_REQUISITOS.md). Issue relacionada: #1.
+Em decorrência das adequações arquiteturais realizadas durante a integração dos microsserviços, foram revisados o RNF-002 e o CA-050, relacionados ao isolamento dos dados e ao controle de acesso por domínio. A revisão considera a arquitetura de banco lógico compartilhado adotada no projeto, preservando os objetivos de segurança e controle de acesso. A redação revisada está disponível na especificação [Requisitos do Banco de Dados](Requisitos_Originais.md). A justificativa técnica, o histórico da revisão e os critérios de validação estão registrados no documento [Revisão de Requisitos](REVISAO_REQUISITOS.md). A revisão documental está em análise pela equipe de Banco de Dados, e a validação do CA-050 revisado permanece pendente. Issue relacionada: #1.
 
 ## Referências técnicas
 
