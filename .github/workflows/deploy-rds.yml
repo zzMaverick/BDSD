@@ -130,6 +130,9 @@ jobs:
           echo "==> Verificando a trilha de auditoria (migration 022)..."
           psql -X -v ON_ERROR_STOP=1 -f ci/verificar_auditoria.sql
 
+          echo "==> Verificando o catálogo de funções de acesso (migration 025)..."
+          psql -X -v ON_ERROR_STOP=1 -f ci/verificar_funcoes_acesso.sql
+
   apply-rds:
     name: Aplicar Migrations no Amazon RDS (via SSM em app1)
     needs: validate-sql
