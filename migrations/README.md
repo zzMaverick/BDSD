@@ -28,6 +28,33 @@ O runner usa os caminhos dos arquivos SQL e seus checksums em `public.schema_mig
 | 022 | `auditoria` | [Trilha de auditoria por trigger](022_trilha_auditoria.sql) (Aula 09, slides 7, 20 e 22). Registra INSERT, UPDATE, DELETE e TRUNCATE de todas as tabelas de negócio dos schemas de domínio e das extensões do `public`. Não altera colunas nem dados de nenhuma tabela. As 13 tabelas base do DR-BD-002 ficam fora |
 | 023 | `auditoria` | [Proteção dos gatilhos](023_proteger_gatilhos_auditoria.sql). Recusa DDL que interrompa a trilha de linhas ou de TRUNCATE e identifica a tentativa no log do PostgreSQL (#35) |
 | 024 | `public.empresa` | [Leitura por coluna](024_preservar_leitura_empresa.sql). Restabelece a lista da 021 para Logística, Transportadoras e Fornecimentos quando o kit concede leitura ampla. O teste de RLS confere a ACL efetiva antes e depois do GRANT do kit (#34) |
+| 025 | `usuarios` | [Catálogo de funções de acesso](025_catalogo_funcoes_acesso.sql) e atribuição por tipo de usuário. Ver a seção abaixo |
+
+## Funções de acesso por tipo de usuário (025)
+
+Cada função do sistema (`dominio:acao`, por exemplo `pedido:visualizar`) é um registro em `usuarios.funcao_sistema`, com descrição. `usuarios.tipo_usuario_funcao` define quais funções cada tipo de usuário pode ter (`BUYER`, `SUPPLIER`, `CARRIER`, `TENANT_ADMIN`, os mesmos de `usuarios.role.scope`). O Identity continua lendo `usuarios.role.permissions` como antes, e os serviços continuam autorizando pelo `active_scope` do token.
+
+- **Sem mudança de comportamento.** A 025 não altera nenhum papel, permissão ou token. Nenhum microsserviço precisa mudar.
+- **Carga.** As 18 funções dos quatro papéis e o vocabulário já usado pelos serviços: `produtos:criar` (seed do Identity e produtos-service, comprador e fornecedor), `logistica:admin` (logistica-service, administrador) e `pedido:visualizar` também para fornecedor e administrador (API-04 a API-06 do pedidos-service). Funções encontradas em outros papéis da base são importadas com descrição a revisar.
+- **Catálogo em dia.** Quando o Identity grava um papel com função ainda desconhecida, por migration EF ou carga como o `seed-demo.sql`, o banco aceita a gravação, registra a função com descrição a revisar e a atribui ao tipo do papel. Nada é recusado.
+- **Consulta.** `SELECT * FROM usuarios.funcao_por_papel` lista as funções de cada papel com a descrição. `svc_usuarios` e `identity_app` só leem as três estruturas; nenhum outro serviço tem acesso.
+- **Manutenção.** Descrições e atribuições são ajustadas por migration. Retirar de um tipo uma função ainda usada por algum papel é recusado com `23503`.
+- **Auditoria.** As duas tabelas entram na trilha da 022, com os gatilhos protegidos pela 023.
+- **Validação.** O CI roda [`ci/verificar_funcoes_acesso.sql`](../ci/verificar_funcoes_acesso.sql) depois da verificação da trilha de auditoria e desfaz tudo no fim.
+- **Reversão.** Se for preciso desfazer, aplique em migration nova, como dono do schema. `auditoria.desativar()` vem antes do `DROP TABLE`, como exige a 023:
+
+  ```sql
+  BEGIN;
+  DROP TRIGGER trg_role_registrar_funcoes ON usuarios.role;
+  DROP VIEW usuarios.funcao_por_papel;
+  SELECT auditoria.desativar('usuarios.tipo_usuario_funcao');
+  SELECT auditoria.desativar('usuarios.funcao_sistema');
+  DROP TABLE usuarios.tipo_usuario_funcao;
+  DROP TABLE usuarios.funcao_sistema;
+  DROP FUNCTION usuarios.registrar_funcoes_do_papel();
+  DROP FUNCTION usuarios.impedir_retirada_funcao_em_uso();
+  COMMIT;
+  ```
 
 ## Implantação da 021
 
