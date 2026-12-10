@@ -25,6 +25,7 @@ O runner usa os caminhos dos arquivos SQL e seus checksums em `public.schema_mig
 | 019 | `fornecimentos` | Permite que `svc_negociacao` grave o vínculo com a oferta publicada. O adaptador precisa fazer a gravação na transação do fornecimento (#13 e #25) |
 | 020 | `usuarios` | Aceita `empresa_atualizada`, mantém os cinco tópicos anteriores e registra `20261208101733_AddEmpresaAtualizadaTopic` no histórico do EF Core. Aplicar antes do deploy do Identity com `AUTO_MIGRATE=false` (#27 e #30) |
 | 021 | `public` | [RLS por serviço](021_rls_public_por_servico.sql) nas 16 tabelas de negócio. Aplica a [matriz da #25](https://github.com/zzMaverick/BDSD/issues/25) e a [decisão de cadastro da #27](https://github.com/zzMaverick/BDSD/issues/27#issuecomment-7572344442) |
+| 022 | `auditoria` | [Trilha de auditoria por trigger](022_trilha_auditoria.sql) (Aula 09, slides 7, 20 e 22). Registra INSERT, UPDATE, DELETE e TRUNCATE de todas as tabelas de negócio dos schemas de domínio e das extensões do `public`. Não altera colunas nem dados de nenhuma tabela. As 13 tabelas base do DR-BD-002 ficam fora |
 
 ## Implantação da 021
 
@@ -42,3 +43,52 @@ Aplique uma vez após a 020, como proprietário das tabelas, com os nove logins 
 - Fornecimentos cria a origem principal e completa cidade e UF de um cadastro incompleto. Mercado e Pedidos leem a origem. Pedidos insere endereços de entrega. Logística insere endereços de coleta e entrega com coordenadas. Esses dois serviços não alteram o principal.
 - Transportadoras cadastra a transportadora e emite cotações. Logística cria solicitações e só altera o status de solicitações e cotações. A matriz completa de leitura e escrita está no bloco `VALUES` da migration.
 - O acesso de `svc_demanda` é por serviço. O isolamento por comprador permanece no laboratório e exige que o serviço assuma o papel de cada empresa por transação. O laboratório bloqueia a leitura pelo login do pool entre duas requisições.
+
+## Trilha de auditoria (022)
+
+Cada inserção, alteração ou exclusão nas tabelas monitoradas gera uma linha em `auditoria.registro`, gravada pelo próprio banco: os serviços não mudam código e não recebem nenhum privilégio no schema `auditoria`.
+
+| Campo | Conteúdo |
+| --- | --- |
+| `ocorrido_em`, `transacao` | Data e hora da alteração e transação em que ocorreu |
+| `schema_nome`, `tabela_nome`, `operacao` | Onde e o que foi feito (`INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `EXPURGO`) |
+| `usuario_sessao` | Login da conexão (`svc_pedidos`, `portal_admin`...), calculado pelo PostgreSQL |
+| `aplicacao`, `endereco_cliente`, `correlacao` | `application_name`, IP do cliente e `app.correlation_id` informados pela conexão |
+| `chave` | Chave primária da linha, em JSON |
+| `dados_antes`, `dados_depois`, `colunas_alteradas` | Estado da linha antes e depois e colunas que mudaram |
+
+**Cobertura.** `SELECT * FROM auditoria.cobertura` lista todas as tabelas do banco e a situação de cada uma:
+
+- **Tabelas de negócio:** auditadas por completo.
+- **Tabelas que já são histórico** (`usuarios.auth_audit_log`, `pedidos.audit_log`, `pedidos.pedido_historico`, `logistica.evento_rastreio`): só `UPDATE`, `DELETE` e `TRUNCATE`, porque inserir nelas é o uso normal e alterar é suspeito.
+- **Controle técnico** (outbox, `processed_events`, `idempotency_keys`, relógio, versões de migration): fora.
+- **13 tabelas base do DR-BD-002:** fora, porque o contrato proíbe trigger nelas e o `05` reprova.
+
+**Tabela nova.** Aparece na cobertura como `SEM_AUDITORIA`. Inclua na migration que a cria:
+
+```sql
+SELECT auditoria.ativar('schema.tabela');
+```
+
+**Dados sensíveis.** O valor das colunas listadas em `auditoria.coluna_sensivel` (hashes de senha e de token, segredo de conta de serviço, CNH e telefones de motorista) é gravado como `"[OCULTO]"`. Para incluir uma coluna: `INSERT` nessa tabela e `SELECT auditoria.reaplicar()`.
+
+**Consulta.** Conceda `auditoria_leitor` ao login pessoal de quem audita. Exemplo, histórico de um motorista:
+
+```sql
+SELECT ocorrido_em, usuario_sessao, operacao, colunas_alteradas, dados_antes, dados_depois
+FROM auditoria.registro
+WHERE schema_nome = 'transportadoras' AND tabela_nome = 'motorista'
+  AND chave @> '{"id": "<uuid>"}'
+ORDER BY id;
+```
+
+**Proteção.** `UPDATE`, `DELETE` e `TRUNCATE` em `auditoria.registro` são recusados, inclusive para o dono. A remoção por retenção só é feita por `auditoria.expurgar(data)`: exige no mínimo 90 dias e registra a própria operação. O schema fica com o runner, não com `portal_ddl`, para que o login de migração de um serviço não apague a trilha.
+
+**Limites.**
+
+- O login gravado é o da conexão. Um `SET ROLE` dentro da sessão (por exemplo, `svc_usuarios` assumindo `identity_app`) aparece como `svc_usuarios`.
+- Leituras (`SELECT`) não são registradas. Para isso, o slide 22 indica o pgAudit, que depende da Infra.
+- Custo medido em PostgreSQL 16 com 20 mil linhas: cerca de 0,03 ms a mais por linha inserida e 0,06 ms por linha alterada.
+- O registro cresce sem limite até alguém chamar `auditoria.expurgar`. A política de retenção precisa ser definida pela equipe.
+
+**Validação.** O CI roda [`ci/verificar_auditoria.sql`](../ci/verificar_auditoria.sql) depois dos demais testes. Ele exercita registro por serviço, mascaramento, modo histórico, bloqueio da trilha, privilégios, `TRUNCATE` e ativação de tabela nova, e desfaz tudo no fim.
