@@ -1,8 +1,8 @@
-# Resultado da validação do banco Portal B2B
+# Resultado histórico da validação do banco Portal B2B — DR-BD-002 v1.0
 
 Execução real em PostgreSQL 17.6: **49 de 50 critérios atendidos (98%)**. O denominador permanece 50, com peso 1 por critério.
 
-**Existe uma pendência crítica:** CA-050, isolamento de nove bancos por domínio. O resultado de 98% não representa aprovação integral dos requisitos críticos nem conclusão da arquitetura distribuída. O produto implementa o banco relacional único especificado.
+**CA-050 na versão 1.0 recebeu zero.** Naquele ensaio, o critério exigia nove bancos independentes por domínio. A validação da nova redação para o banco compartilhado tem roteiro próprio. [Revisão do CA-050](REVISAO_REQUISITOS.md)
 
 | Objeto conferido no catálogo | Quantidade |
 | --- | ---: |
@@ -21,7 +21,7 @@ Na prova de persistência, os UUIDs dos registros de COMMIT e SAVEPOINT, o telef
 
 As descrições do ambiente e da adaptação de UID estão em `evidencias/AMBIENTE_VALIDACAO.md`. O log inclui um ERROR de unicidade deliberado no SAVEPOINT; o SQLSTATE 23505 foi conferido e a transação foi recuperada antes do COMMIT. Os demais erros negativos foram capturados e comparados aos códigos esperados.
 
-A especificação original está preservada byte a byte, com hash em `evidencias/resultado.json`. Esta é a medição da geração deste pacote, sem reaproveitamento do percentual de outro experimento. O resultado vale para esta versão e este ambiente; não é uma taxa universal de acerto de uma LLM.
+O SHA-256 da especificação v1.0 no commit `c07e0e3` corresponde ao registrado na execução original. A matriz abaixo documenta aquele ensaio, com seus 50 critérios e o ambiente usado. [Especificação original](https://github.com/zzMaverick/BDSD/blob/c07e0e30fe1db32a1bdbac9a5a886779d75d7842/Requisitos_Originais.md) · [Metadados da execução](evidencias/resultado.json)
 
 ## Matriz de aceitação
 

@@ -11,7 +11,7 @@ A documentação inicial estabelece os seguintes requisitos:
 - **RNF-002:** Integrar nove bancos com credenciais próprias e isolamento de domínios.
 - **CA-050:** Nove bancos com credenciais próprias impedem acesso entre domínios.
 
-Esses requisitos foram definidos na etapa inicial do projeto, antes das adequações arquiteturais realizadas durante a integração dos microsserviços.
+Essa redação consta na versão 1.0 do DR-BD-002 e foi usada pelo QA ao abrir a #1. A validação histórica registrou 49 de 50 critérios, com CA-050 não atendido. [Especificação v1.0](https://github.com/zzMaverick/BDSD/blob/c07e0e30fe1db32a1bdbac9a5a886779d75d7842/Requisitos_Originais.md) · [Resultado histórico](RESULTADO_VALIDACAO.md) · [Issue #1](https://github.com/zzMaverick/BDSD/issues/1)
 
 ## 3. Contexto e justificativa
 
@@ -35,13 +35,14 @@ Verificar que cada microsserviço possui credenciais próprias e consegue execut
 
 ## 5. Critérios de validação
 
-Para considerar o CA-050 revisado como atendido, deverão ser verificadas as seguintes condições:
+Em um ambiente de teste com as migrations e o script de permissões da Infra aplicados, Banco e QA verificam o acesso com o login de cada microsserviço.
 
-- Existência de credenciais próprias para cada microsserviço.
-- Concessão de permissões conforme as responsabilidades de cada serviço.
-- Execução bem-sucedida das operações autorizadas.
-- Bloqueio efetivo das operações não autorizadas.
-- Registro das evidências dos testes realizados.
+1. Conferir as credenciais por serviço e a matriz aprovada de leitura e escrita por tabela. Incluir as tabelas compartilhadas de `public` e os schemas de domínio.
+2. Executar operações autorizadas e tentativas de acesso indevido. Na Auth, por exemplo, a consulta ao histórico do Identity em `usuarios` deve funcionar, e o acesso a dados de negócio em `public` deve ser recusado.
+3. Nas tabelas com RLS, conferir quais linhas uma identidade autorizada consegue ler ou alterar. Em Demanda, usar dois compradores e verificar o isolamento ao reutilizar a conexão.
+4. Reaplicar o script da Infra e conferir se os privilégios efetivos continuam de acordo com a matriz. Registrar o ambiente, a revisão aplicada, o papel, a operação, o resultado esperado e o observado.
+
+O CA-050 da versão 1.1 é atendido quando os testes demonstram os acessos permitidos e recusam os demais. A execução e as evidências são acompanhadas na [issue #23](https://github.com/zzMaverick/BDSD/issues/23).
 
 ## 6. Impactos da revisão
 
@@ -61,8 +62,8 @@ O atendimento ao critério revisado depende da validação das permissões efeti
 - **Equipe responsável:** Banco de Dados.
 - **Equipe solicitante:** QA.
 - **Arquitetura adotada:** Banco lógico compartilhado.
-- **Status da revisão:** Em revisão pela equipe de Banco de Dados.
-- **Validação do critério revisado:** Pendente.
+- **Revisão documental** Em análise no [PR #32](https://github.com/zzMaverick/BDSD/pull/32). Após a incorporação, o QA pode referenciar o commit para fechar a #1.
+- **Validação do critério revisado** Pendente na [issue #23](https://github.com/zzMaverick/BDSD/issues/23).
 
 ## 8. Histórico de revisão
 

@@ -1,9 +1,9 @@
 # Requisitos completos para gerar o banco de dados do Portal B2B
-**Versão:** 1.1  
-**Última revisão:** 09/12/2026  
-**Responsável:** Equipe de Banco de Dados.
+- **Versão** 1.1
+- **Última revisão** 09/12/2026
+- **Responsável** Equipe de Banco de Dados
 
-**Histórico de revisão:** A versão 1.1 formaliza a revisão do RNF-002 e do CA-050, conforme alinhamento da equipe de Banco de Dados. A justificativa técnica e o histórico da alteração estão registrados no documento [REVISAO_REQUISITOS.md](REVISAO_REQUISITOS.md).
+A versão 1.1 revisa o RNF-002 e o CA-050 para a arquitetura do banco compartilhado. [Especificação v1.0 usada na validação original](https://github.com/zzMaverick/BDSD/blob/c07e0e30fe1db32a1bdbac9a5a886779d75d7842/Requisitos_Originais.md) · [Histórico e roteiro de validação](REVISAO_REQUISITOS.md)
 
 **Documento preenchido para uso direto em uma IA LLM.** Este arquivo contém a especificação necessária para gerar o modelo relacional de referência do Portal B2B. Não é o modelo em branco. As definições de campos, FKs, índices, carga e testes estão neste próprio arquivo; a geração não depende de anexar o SQL original, um JSON, um PDF ou arquivos da conversa.
 
