@@ -112,6 +112,16 @@ As migrations 001 a 004 criam o schema `usuarios` do `usuarios-service` (issues 
 
 A migration 007 cria o schema `demanda` (issue #16) só com o que não existe no `public` nem pode ser calculado dele: destino, usuário criador, cancelamento e frequência em segundos (`detalhe`), ocorrências da recorrência, idempotência do consumidor e outbox. A demanda, o comprador, o produto e a empresa ficam no `public`; a unidade da demanda é `public.produto.unidade_medida`, e o próximo slot é calculado das ocorrências. `detalhe` e `ocorrencia` têm FK para `public.demanda`.
 
+## RLS por serviço no banco integrado
+
+A [migration 021](migrations/021_rls_public_por_servico.sql) protege as 16 tabelas de negócio de `public`. O [guia da issue #25](integracao/rls-021/README.md) reúne os ajustes de Infra e Produtos, a ordem de implantação e os resultados dos testes. O isolamento de compradores por empresa permanece no laboratório.
+
+Para validar as migrations e as políticas em um PostgreSQL 17.6 descartável, execute na raiz do repositório
+
+```sh
+python3 06_executar_testes.py --bin-dir /caminho/para/postgresql-17.6/bin --organizacao
+```
+
 ## Referências técnicas
 
 - psql e ON_ERROR_STOP: https://www.postgresql.org/docs/17/app-psql.html

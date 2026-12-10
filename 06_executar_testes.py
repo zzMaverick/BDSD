@@ -15,10 +15,47 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parent
 
+
+def ensaiar_organizacao(psql, run, evidence, version):
+    run(psql + ['-d', 'postgres', '-c', 'CREATE DATABASE portal_b2b_qa;'], 'Criação de portal_b2b_qa')
+    connection = psql + ['-d', 'portal_b2b_qa']
+    files = [ROOT / name for name in ('01_estrutura.sql', '02_carga_perfis.sql', 'ci/criar_papeis.sql')]
+    files.extend(sorted((ROOT / 'migrations').glob('*.sql')))
+    files.extend(ROOT / name for name in (
+        'ci/verificar_permissoes.sql', '03_dados_demonstracao.sql', 'ci/verificar_fluxo_sql.sql',
+        'ci/verificar_rls_public.sql',
+    ))
+    for file in files:
+        run(connection + ['-f', file], file.relative_to(ROOT).as_posix())
+    run(connection + ['-v', 'ambiente_teste=isolado', '-v', 'escopo=integracao',
+                      '-f', ROOT / '05_testes_aceitacao.sql'], 'Aceitação SQL da instalação integrada')
+    with (evidence / 'resultados_sql.csv').open(encoding='utf-8', newline='') as stream:
+        rows = list(csv.DictReader(stream))
+    if len(rows) != 47 or any(row['atendido'] != 't' for row in rows):
+        raise RuntimeError('A instalação integrada não passou nos 47 critérios SQL.')
+
+    for name in ('verificar_mercado.sql', 'verificar_demanda.sql'):
+        run(connection + ['-f', ROOT / 'qa' / name], name)
+    result = {
+        'banco': 'portal_b2b_qa',
+        'postgresql': version,
+        'criterios_sql_passaram': len(rows),
+        'ensaios': ['RLS por serviço antes e depois dos GRANTs da Infra', 'contrato híbrido de Mercado', 'RLS de Demanda por comprador'],
+        'limite': 'Verificação SQL com dados fictícios. O aceite de integração é do QA.',
+    }
+    (evidence / 'organizacao.json').write_text(
+        json.dumps(result, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    print('47/47 critérios SQL e ensaios locais de Mercado e RLS concluídos.')
+    print('Evidências: ' + str(evidence))
+    return 0
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--bin-dir', type=Path, required=True, help='Pasta bin do PostgreSQL 17.6 (initdb, pg_ctl, psql, postgres).')
+    parser.add_argument('--bin-dir', type=Path, required=True, help='Pasta com initdb, pg_ctl, psql e postgres.')
     parser.add_argument('--work-dir', type=Path, help='Pasta nova para cluster e evidências. Recusa pasta existente.')
+    parser.add_argument('--organizacao', action='store_true',
+                        help='Executa os ensaios de Mercado e RLS em um cluster novo PostgreSQL 17.')
     args = parser.parse_args()
     bindir = args.bin_dir.resolve()
     suffix = '.exe' if os.name == 'nt' else ''
@@ -38,7 +75,7 @@ def main():
     data = work / 'dados'
     env = os.environ.copy()
     # As conexões sempre usam o novo cluster local; não herdam conexão de produção.
-    for key in ('PGHOST', 'PGPORT', 'PGUSER', 'PGDATABASE', 'PGSERVICE', 'PGSERVICEFILE', 'PGOPTIONS', 'PGPASSWORD'):
+    for key in ('PGHOST', 'PGHOSTADDR', 'PGPORT', 'PGUSER', 'PGDATABASE', 'PGSERVICE', 'PGSERVICEFILE', 'PGOPTIONS', 'PGPASSWORD'):
         env.pop(key, None)
     env['PGCLIENTENCODING'] = 'UTF8'
     env['PGAPPNAME'] = 'portal_b2b_aceitacao'
@@ -47,21 +84,29 @@ def main():
     now = lambda: dt.datetime.now(dt.timezone.utc).isoformat()
 
     def run(command, label, expected=0):
-        cp = subprocess.run([str(x) for x in command], cwd=evidence, env=env,
-                            text=True, encoding='utf-8', errors='replace', capture_output=True)
+        # No Windows, o servidor pode herdar os pipes do pg_ctl e impedir sua leitura até o encerramento.
+        with tempfile.TemporaryFile() as stdout_file, tempfile.TemporaryFile() as stderr_file:
+            cp = subprocess.run([str(x) for x in command], cwd=evidence, env=env,
+                                stdout=stdout_file, stderr=stderr_file)
+            stdout_file.seek(0)
+            stderr_file.seek(0)
+            stdout = stdout_file.read().decode('utf-8', errors='replace')
+            stderr = stderr_file.read().decode('utf-8', errors='replace')
         with log.open('a', encoding='utf-8') as stream:
             stream.write('\n[' + now() + '] ' + label + '\n')
-            stream.write(cp.stdout)
-            stream.write(cp.stderr)
+            stream.write(stdout)
+            stream.write(stderr)
             stream.write('\nexit_code=' + str(cp.returncode) + '\n')
         if cp.returncode != expected:
             raise RuntimeError(label + ' falhou (código ' + str(cp.returncode) + '). Veja ' + str(log))
-        return cp.stdout.strip()
+        return stdout.strip()
 
     try:
         version = run([bins['postgres'], '--version'], 'Versão do executável nativo')
-        if not re.search(r'PostgreSQL\) 17\.6\b', version):
-            raise RuntimeError('O experimento exige PostgreSQL 17.6; encontrado: ' + version)
+        supported = r'PostgreSQL\) 17(?:[.\s]|beta|rc|$)' if args.organizacao else r'PostgreSQL\) 17\.6\b'
+        if not re.search(supported, version):
+            required = '17' if args.organizacao else '17.6'
+            raise RuntimeError(f'O experimento exige PostgreSQL {required}. Encontrado: {version}')
         with socket.socket() as sock:
             sock.bind(('127.0.0.1', 0))
             port = sock.getsockname()[1]
@@ -71,6 +116,8 @@ def main():
         run(ctl + ['-o', options, 'start'], 'Início do servidor isolado')
         started = True
         psql = [bins['psql'], '-X', '-w', '-v', 'ON_ERROR_STOP=1', '-h', '127.0.0.1', '-p', str(port), '-U', 'b2b_teste']
+        if args.organizacao:
+            return ensaiar_organizacao(psql, run, evidence, version)
         run(psql + ['-d', 'postgres', '-f', ROOT / '00_criar_banco.sql'], '00 criação de portal_b2b')
         connection = psql + ['-d', 'portal_b2b']
         for filename in ('01_estrutura.sql', '02_carga_perfis.sql', '03_dados_demonstracao.sql', '04_consultas_validacao.sql'):

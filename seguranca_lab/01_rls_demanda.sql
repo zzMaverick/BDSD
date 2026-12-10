@@ -70,6 +70,12 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON public.demanda TO portal_comprador;
 ALTER TABLE public.demanda ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.demanda FORCE ROW LEVEL SECURITY;
 
+-- No laboratório, o pool não pode usar o acesso direto da 021 entre duas
+-- requisições. SET LOCAL ROLE passa a avaliar as políticas do comprador.
+DROP POLICY IF EXISTS demanda_exigir_comprador_no_pool ON public.demanda;
+CREATE POLICY demanda_exigir_comprador_no_pool ON public.demanda AS RESTRICTIVE
+    USING (current_user <> 'svc_demanda') WITH CHECK (current_user <> 'svc_demanda');
+
 -- 6. Políticas (slide 17): USING filtra o que se enxerga; WITH CHECK valida
 --    o que se grava. Sem política aplicável, a linha é bloqueada.
 DROP POLICY IF EXISTS demanda_comprador_select ON public.demanda;
