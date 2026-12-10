@@ -1,0 +1,11 @@
+{
+  "banco": "portal_b2b_qa",
+  "postgresql": "postgres (PostgreSQL) 17.6",
+  "criterios_sql_passaram": 47,
+  "ensaios": [
+    "RLS por serviço antes e depois dos GRANTs da Infra",
+    "contrato híbrido de Mercado",
+    "RLS de Demanda por comprador"
+  ],
+  "limite": "Verificação SQL com dados fictícios. O aceite de integração é do QA."
+}

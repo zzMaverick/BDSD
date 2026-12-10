@@ -115,6 +115,16 @@ As migrations 001 a 004 criam o schema `usuarios` do `usuarios-service` (issues 
 
 A migration 007 cria o schema `demanda` (issue #16) só com o que não existe no `public` nem pode ser calculado dele: destino, usuário criador, cancelamento e frequência em segundos (`detalhe`), ocorrências da recorrência, idempotência do consumidor e outbox. A demanda, o comprador, o produto e a empresa ficam no `public`; a unidade da demanda é `public.produto.unidade_medida`, e o próximo slot é calculado das ocorrências. `detalhe` e `ocorrencia` têm FK para `public.demanda`.
 
+## RLS por serviço no banco integrado
+
+A [migration 021](migrations/021_rls_public_por_servico.sql) protege as 16 tabelas de negócio de `public`. O [guia da issue #25](integracao/rls-021/README.md) reúne os ajustes de Infra e Produtos, a ordem de implantação e os resultados dos testes. O isolamento de compradores por empresa permanece no laboratório.
+
+Para validar as migrations e as políticas em um PostgreSQL 17.6 descartável, execute na raiz do repositório
+
+```sh
+python3 06_executar_testes.py --bin-dir /caminho/para/postgresql-17.6/bin --organizacao
+```
+
 ## Revisão dos requisitos — RNF-002 e CA-050
 
 Na versão 1.1, o banco compartilhado `portal_b2b` usa credenciais próprias por serviço, com acesso definido por domínio. A validação do CA-050 exige comprovar as operações permitidas e o bloqueio das demais com os logins dos serviços. O roteiro liga a revisão documental da #1 à validação das permissões acompanhada na #23. [Especificação 1.1](Requisitos_Originais.md) · [Revisão e critérios de teste](REVISAO_REQUISITOS.md)

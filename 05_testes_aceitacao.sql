@@ -1,6 +1,7 @@
 -- Testes somente em instalação ISOLADA com 01, 02 e 03 aplicados.
 -- psql -X -v ON_ERROR_STOP=1 -v ambiente_teste=isolado -d portal_b2b -f 05_testes_aceitacao.sql
 -- Este arquivo usa metacomandos psql; para pgAdmin, use psql ou o terminal PSQL Tool.
+-- Acrescente -v escopo=integracao após aplicar 01, 02 e as migrations na base isolada.
 \set ON_ERROR_STOP on
 \if :{?ambiente_teste}
   SELECT :'ambiente_teste' = 'isolado' AS permitido \gset
@@ -11,6 +12,16 @@
 \if :permitido
 \else
   \echo 'Execução recusada: ambiente_teste deve ser isolado.'
+  \quit 3
+\endif
+\if :{?escopo}
+\else
+  \set escopo base
+\endif
+SELECT :'escopo' IN ('base', 'integracao') AS escopo_valido \gset
+\if :escopo_valido
+\else
+  \echo 'Escopo inválido. Use base ou integracao.'
   \quit 3
 \endif
 SET TIME ZONE 'UTC';
@@ -305,16 +316,38 @@ SELECT pg_temp.b2b_assert('CA-012',pg_temp.b2b_contrato('solicitacao_frete'),'Co
 
 SELECT pg_temp.b2b_assert('CA-013',pg_temp.b2b_contrato('cotacao_frete'),'Contrato completo de cotacao_frete',CASE WHEN pg_temp.b2b_contrato('cotacao_frete') THEN 'Colunas, tipos, nulos, padrões, PK, UNIQUE, FKs, CHECKs e índices conferem' ELSE 'Divergência no catálogo' END);
 
+CREATE TEMP VIEW b2b_tabelas_base AS
+ SELECT DISTINCT tabela FROM b2b_colunas_esperadas;
+
+-- O contrato base continua estrito. Na integração, a 006 tem uma lista
+-- explícita de extensões no public e o runner pode criar seu próprio histórico.
+WITH tabelas_public AS (
+ SELECT c.relname::text AS tabela
+ FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+ WHERE n.nspname='public' AND c.relkind IN ('r', 'p', 'f')
+), tabelas_extras AS (
+ SELECT tabela FROM tabelas_public
+ EXCEPT SELECT tabela FROM b2b_tabelas_base
+)
 SELECT pg_temp.b2b_assert_true(
- (SELECT count(*)=13 FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE')
- AND (SELECT count(*)=107 FROM b2b_colunas_reais)
- AND (SELECT count(*)=13 FROM b2b_restricoes_reais WHERE contype='p')
- AND (SELECT count(*)=5 FROM b2b_restricoes_reais WHERE contype='u')
- AND (SELECT count(*)=25 FROM b2b_restricoes_reais WHERE contype='f')
- AND (SELECT count(*)=4 FROM b2b_restricoes_reais WHERE contype='c')
- AND (SELECT count(*)=19 FROM b2b_indices_reais)
- AND (SELECT count(*)=37 FROM pg_indexes WHERE schemaname='public'),
- 'Contagens globais divergentes do contrato');
+ CASE WHEN :'escopo' = 'integracao' THEN
+   (SELECT array_agg(tabela ORDER BY tabela)
+    FROM tabelas_extras WHERE tabela <> 'schema_migrations')
+   = ARRAY['negociacao_detalhe','negociacao_lance','negociacao_proposta']
+ ELSE NOT EXISTS (SELECT 1 FROM tabelas_extras)
+ END,
+ 'Tabelas adicionais em public divergentes do escopo ' || :'escopo');
+
+SELECT pg_temp.b2b_assert_true(
+ (SELECT count(*)=107 FROM b2b_colunas_reais JOIN b2b_tabelas_base USING (tabela))
+ AND (SELECT count(*)=13 FROM b2b_restricoes_reais JOIN b2b_tabelas_base USING (tabela) WHERE contype='p')
+ AND (SELECT count(*)=5 FROM b2b_restricoes_reais JOIN b2b_tabelas_base USING (tabela) WHERE contype='u')
+ AND (SELECT count(*)=25 FROM b2b_restricoes_reais JOIN b2b_tabelas_base USING (tabela) WHERE contype='f')
+ AND (SELECT count(*)=4 FROM b2b_restricoes_reais JOIN b2b_tabelas_base USING (tabela) WHERE contype='c')
+ AND (SELECT count(*)=19 FROM b2b_indices_reais JOIN b2b_tabelas_base USING (tabela))
+ AND (SELECT count(*)=37 FROM pg_indexes i JOIN b2b_tabelas_base b ON b.tabela=i.tablename
+      WHERE i.schemaname='public'),
+ 'Contagens das tabelas-base divergentes do contrato');
 -- CA-014: inclusão real com id omitido em TODAS as 13 tabelas.
 -- NULL explícito em todos os opcionais, exceto nos obrigatórios com DEFAULT.
 -- Dados e UUIDs do teste são temporários e desfeitos pelo ROLLBACK.
