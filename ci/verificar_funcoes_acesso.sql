@@ -97,7 +97,7 @@ BEGIN
 
     PERFORM pg_temp.espera_erro(
         $q$DELETE FROM usuarios.funcao_sistema WHERE codigo = 'pedido:visualizar'$q$,
-        '23001', 'excluir função atribuída (FK ON DELETE RESTRICT)');
+        '23503', 'excluir função atribuída (FK ON DELETE RESTRICT)');
 
     PERFORM pg_temp.espera_erro(
         $q$INSERT INTO usuarios.funcao_sistema (codigo, descricao) VALUES ('Pedido-Ver', 'formato inválido')$q$,
