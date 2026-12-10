@@ -156,4 +156,65 @@ END
 $teste$;
 
 \echo 'Trilha de auditoria validada: registro por serviço, mascaramento, modo histórico, bloqueio, privilégios e cobertura.'
+-- #35: contrato de DDL do dono e de escrita do serviço, em uma tabela
+-- criada e descartada nesta transação. Exige a proteção já instalada.
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT FROM pg_event_trigger
+                   WHERE evtname = 'proteger_gatilhos_auditoria' AND evtenabled = 'A') THEN
+        RAISE EXCEPTION 'A proteção de DDL da migration 023 precisa estar ativa.';
+    END IF;
+END
+$$;
+SET LOCAL SESSION AUTHORIZATION portal_ddl;
+CREATE TABLE transportadoras.ci_integridade_trilha (id integer PRIMARY KEY, valor text);
+GRANT SELECT, INSERT, UPDATE ON transportadoras.ci_integridade_trilha TO svc_transportadoras;
+RESET SESSION AUTHORIZATION;
+SELECT auditoria.ativar('transportadoras.ci_integridade_trilha');
+
+SET LOCAL SESSION AUTHORIZATION portal_ddl;
+ALTER TABLE transportadoras.ci_integridade_trilha ADD COLUMN observacao text;
+DO $dono$
+BEGIN
+    BEGIN
+        ALTER TABLE transportadoras.ci_integridade_trilha DISABLE TRIGGER USER;
+        RAISE EXCEPTION 'A proteção deveria ter recusado desligar a auditoria.';
+    EXCEPTION WHEN insufficient_privilege THEN
+        IF SQLERRM NOT LIKE 'DDL recusado:%ci_integridade_trilha%' THEN RAISE; END IF;
+    END;
+    BEGIN
+        DROP TRIGGER zz_auditoria ON transportadoras.ci_integridade_trilha;
+        RAISE EXCEPTION 'A proteção deveria ter preservado o gatilho de linha.';
+    EXCEPTION WHEN insufficient_privilege THEN
+        IF SQLERRM NOT LIKE 'DDL recusado:%ci_integridade_trilha%' THEN RAISE; END IF;
+    END;
+    BEGIN
+        DROP TRIGGER zz_auditoria_truncate ON transportadoras.ci_integridade_trilha;
+        RAISE EXCEPTION 'A proteção deveria ter preservado o gatilho de TRUNCATE.';
+    EXCEPTION WHEN insufficient_privilege THEN
+        IF SQLERRM NOT LIKE 'DDL recusado:%ci_integridade_trilha%' THEN RAISE; END IF;
+    END;
+END
+$dono$;
+RESET SESSION AUTHORIZATION;
+SET LOCAL SESSION AUTHORIZATION svc_transportadoras;
+INSERT INTO transportadoras.ci_integridade_trilha (id, valor) VALUES (1, 'inicial');
+UPDATE transportadoras.ci_integridade_trilha SET valor = 'final' WHERE id = 1;
+RESET SESSION AUTHORIZATION;
+
+DO $registro$
+BEGIN
+    IF (SELECT count(*) FROM auditoria.registro
+        WHERE schema_nome = 'transportadoras' AND tabela_nome = 'ci_integridade_trilha'
+          AND usuario_sessao = 'svc_transportadoras' AND operacao = 'UPDATE'
+          AND dados_antes->>'valor' = 'inicial' AND dados_depois->>'valor' = 'final') <> 1 THEN
+        RAISE EXCEPTION 'O UPDATE do login do serviço deveria gerar exatamente um registro.';
+    END IF;
+END
+$registro$;
+-- A manutenção autorizada precisa continuar funcionando inclusive na repetição.
+SELECT auditoria.ativar('transportadoras.ci_integridade_trilha', 'ALTERACOES');
+SELECT auditoria.desativar('transportadoras.ci_integridade_trilha');
+DROP TABLE transportadoras.ci_integridade_trilha;
+\echo 'Proteção DDL validada com o dono da tabela e o login de serviço.'
 ROLLBACK;

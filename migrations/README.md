@@ -26,6 +26,7 @@ O runner usa os caminhos dos arquivos SQL e seus checksums em `public.schema_mig
 | 020 | `usuarios` | Aceita `empresa_atualizada`, mantém os cinco tópicos anteriores e registra `20261208101733_AddEmpresaAtualizadaTopic` no histórico do EF Core. Aplicar antes do deploy do Identity com `AUTO_MIGRATE=false` (#27 e #30) |
 | 021 | `public` | [RLS por serviço](021_rls_public_por_servico.sql) nas 16 tabelas de negócio. Aplica a [matriz da #25](https://github.com/zzMaverick/BDSD/issues/25) e a [decisão de cadastro da #27](https://github.com/zzMaverick/BDSD/issues/27#issuecomment-7572344442) |
 | 022 | `auditoria` | [Trilha de auditoria por trigger](022_trilha_auditoria.sql) (Aula 09, slides 7, 20 e 22). Registra INSERT, UPDATE, DELETE e TRUNCATE de todas as tabelas de negócio dos schemas de domínio e das extensões do `public`. Não altera colunas nem dados de nenhuma tabela. As 13 tabelas base do DR-BD-002 ficam fora |
+| 023 | `auditoria` | [Proteção dos gatilhos](023_proteger_gatilhos_auditoria.sql). Recusa DDL que interrompa a trilha de linhas ou de TRUNCATE e identifica a tentativa no log do PostgreSQL (#35) |
 
 ## Implantação da 021
 
@@ -83,6 +84,12 @@ ORDER BY id;
 ```
 
 **Proteção.** `UPDATE`, `DELETE` e `TRUNCATE` em `auditoria.registro` são recusados, inclusive para o dono. A remoção por retenção só é feita por `auditoria.expurgar(data)`: exige no mínimo 90 dias e registra a própria operação. O schema fica com o runner, não com `portal_ddl`, para que o login de migração de um serviço não apague a trilha.
+
+**Proteção dos gatilhos (023).** O runner administrativo recompõe os dois gatilhos de cada tabela cadastrada e guarda suas definições. Ao fim de um DDL que possa afetá-los, o banco compara o catálogo com essas definições. Uma divergência cancela o comando com SQLSTATE `42501`. A tentativa fica no log do PostgreSQL com a marca `BDSD_AUDITORIA_DDL_RECUSADO`, o login, o papel selecionado, o tipo de comando e a tabela. O log do servidor preserva a evidência após o rollback. O histórico de alterações de dados continua em `auditoria.registro`.
+
+Para renomear ou remover uma tabela monitorada, o administrador usa `auditoria.desativar()` na mesma transação da mudança. Para manter a cobertura após uma renomeação, deve atualizar o cadastro de colunas sensíveis e chamar `auditoria.ativar()` com o novo nome e o modo anterior antes do commit. Para alterações comuns de coluna, a proteção continua ativa durante a migration.
+
+No RDS, execute a 023 com a conta administrativa autorizada a criar event triggers. A instalação bloqueia as tabelas monitoradas enquanto recompõe seus gatilhos, com espera por lock limitada a cinco segundos. Preserve os logs do PostgreSQL conforme a retenção operacional. Antes de uma atualização de versão principal, siga as instruções da AWS para remover e restabelecer os event triggers. [Event triggers no RDS para PostgreSQL](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/PostgreSQL.Concepts.General.FeatureSupport.EventTriggers.html)
 
 **Limites.**
 
