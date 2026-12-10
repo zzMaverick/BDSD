@@ -106,7 +106,7 @@ O hash da especificação e os hashes dos scripts executados estão em `evidenci
 
 ## Integração e auditoria
 
-A [entrega do Banco de Dados](auditoria/ENTREGA_BANCO.md) registra as migrations aplicadas, as evidências dos testes e as pendências de integração.
+A [entrega do Banco de Dados](auditoria/ENTREGA_BANCO.md) reúne as migrations aplicadas e os resultados dos testes.
 
 O [mapa de migrations](migrations/README.md) descreve os contratos por schema e a ordem do deploy. O [inventário de permissões](auditoria/permissoes_public.sql) consulta o catálogo e os privilégios efetivos e padrão do schema `public`.
 
