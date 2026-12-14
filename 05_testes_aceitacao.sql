@@ -24,6 +24,7 @@ SELECT :'escopo' IN ('base', 'integracao') AS escopo_valido \gset
   \echo 'Escopo inválido. Use base ou integracao.'
   \quit 3
 \endif
+SELECT :'escopo' = 'integracao' AS escopo_integracao \gset
 SET TIME ZONE 'UTC';
 SELECT current_database() AS banco, current_user AS usuario, pg_backend_pid() AS sessao,
        version() AS versao, current_setting('TimeZone') AS fuso;
@@ -168,6 +169,11 @@ INSERT INTO b2b_colunas_esperadas VALUES
 ('cotacao_frete',7,'data_cotacao','timestamp with time zone',true,'now()'),
 ('cotacao_frete',8,'observacoes','character varying(255)',false,NULL);
 
+-- A migration 026 estende o catálogo integrado; o escopo base mantém o contrato original.
+INSERT INTO b2b_colunas_esperadas
+SELECT 'produto',8,'sku','character varying(64)',false,NULL
+WHERE :'escopo' = 'integracao';
+
 CREATE TEMP TABLE b2b_fks_esperadas(tabela text,nome text,coluna text,destino text);
 INSERT INTO b2b_fks_esperadas VALUES
 ('empresa_perfil','fk_empresa_perfil_empresa','empresa_id','empresa'),
@@ -233,6 +239,13 @@ INSERT INTO b2b_checks_esperados VALUES
 ('demanda','ck_demanda_quantidade','quantidade_desejada>0'),
 ('pedido','ck_pedido_quantidade','quantidade>0');
 
+INSERT INTO b2b_checks_esperados
+SELECT 'produto','ck_produto_nome_nao_vazio',NULL
+WHERE :'escopo' = 'integracao';
+INSERT INTO b2b_checks_esperados
+SELECT 'produto','ck_produto_sku_nao_vazio',NULL
+WHERE :'escopo' = 'integracao';
+
 -- CA-001 a CA-013: compara cada coluna e todos os grupos de constraints/índices.
 CREATE TEMP VIEW b2b_colunas_reais AS
  SELECT c.relname::text tabela,a.attnum::integer posicao,a.attname::text coluna,
@@ -282,7 +295,7 @@ CREATE FUNCTION pg_temp.b2b_contrato(t text) RETURNS boolean LANGUAGE sql AS $$
  AND (SELECT count(*) FROM b2b_restricoes_reais WHERE tabela=t AND contype='c')=(SELECT count(*) FROM b2b_checks_esperados WHERE tabela=t)
  AND NOT EXISTS(SELECT 1 FROM b2b_checks_esperados e WHERE e.tabela=t AND NOT EXISTS(
  SELECT 1 FROM b2b_restricoes_reais a WHERE a.tabela=t AND a.contype='c' AND a.conname=e.nome AND a.convalidated
- AND regexp_replace(replace(pg_get_expr(a.conbin,a.conrelid),'::numeric',''),'[()[:space:]]','','g')=e.expressao))
+ AND (e.expressao IS NULL OR regexp_replace(replace(pg_get_expr(a.conbin,a.conrelid),'::numeric',''),'[()[:space:]]','','g')=e.expressao)))
  AND (SELECT count(*) FROM b2b_indices_reais WHERE tabela=t)=(SELECT count(*) FROM b2b_indices_esperados WHERE tabela=t)
  AND NOT EXISTS(SELECT 1 FROM b2b_indices_esperados e WHERE e.tabela=t AND NOT EXISTS(
  SELECT 1 FROM b2b_indices_reais a WHERE a.tabela=t AND a.nome=e.nome AND a.coluna=e.coluna AND a.valido))
@@ -339,15 +352,43 @@ SELECT pg_temp.b2b_assert_true(
  'Tabelas adicionais em public divergentes do escopo ' || :'escopo');
 
 SELECT pg_temp.b2b_assert_true(
- (SELECT count(*)=107 FROM b2b_colunas_reais JOIN b2b_tabelas_base USING (tabela))
+ (SELECT count(*)=CASE WHEN :'escopo'='integracao' THEN 108 ELSE 107 END
+  FROM b2b_colunas_reais JOIN b2b_tabelas_base USING (tabela))
  AND (SELECT count(*)=13 FROM b2b_restricoes_reais JOIN b2b_tabelas_base USING (tabela) WHERE contype='p')
  AND (SELECT count(*)=5 FROM b2b_restricoes_reais JOIN b2b_tabelas_base USING (tabela) WHERE contype='u')
  AND (SELECT count(*)=25 FROM b2b_restricoes_reais JOIN b2b_tabelas_base USING (tabela) WHERE contype='f')
- AND (SELECT count(*)=4 FROM b2b_restricoes_reais JOIN b2b_tabelas_base USING (tabela) WHERE contype='c')
+ AND (SELECT count(*)=CASE WHEN :'escopo'='integracao' THEN 6 ELSE 4 END
+      FROM b2b_restricoes_reais JOIN b2b_tabelas_base USING (tabela) WHERE contype='c')
  AND (SELECT count(*)=19 FROM b2b_indices_reais JOIN b2b_tabelas_base USING (tabela))
- AND (SELECT count(*)=37 FROM pg_indexes i JOIN b2b_tabelas_base b ON b.tabela=i.tablename
+ AND (SELECT count(*)=CASE WHEN :'escopo'='integracao' THEN 39 ELSE 37 END
+      FROM pg_indexes i JOIN b2b_tabelas_base b ON b.tabela=i.tablename
       WHERE i.schemaname='public'),
  'Contagens das tabelas-base divergentes do contrato');
+
+-- A migration 026 também protege o comportamento do catálogo integrado.
+\if :escopo_integracao
+BEGIN;
+INSERT INTO public.produto (categoria_id, nome, sku)
+VALUES ('30000000-0000-4000-8000-000000000001', 'Produto SKU CI', 'sku-ci-001');
+DO $$
+BEGIN
+    PERFORM pg_temp.b2b_espera_erro(
+        'INSERT INTO public.produto (categoria_id, nome, sku) VALUES (''30000000-0000-4000-8000-000000000001'', ''Outro produto SKU CI'', ''SKU-CI-001'')',
+        '23505');
+    PERFORM pg_temp.b2b_espera_erro(
+        'INSERT INTO public.produto (categoria_id, nome, sku) VALUES (''30000000-0000-4000-8000-000000000001'', '' produto   DE demonstração '', ''sku-ci-002'')',
+        '23505');
+    PERFORM pg_temp.b2b_espera_erro(
+        'INSERT INTO public.produto (categoria_id, nome, sku) VALUES (''30000000-0000-4000-8000-000000000001'', ''Produto SKU vazio'', '''')',
+        '23514');
+    PERFORM pg_temp.b2b_espera_erro(
+        'INSERT INTO public.produto (categoria_id, nome) VALUES (''30000000-0000-4000-8000-000000000001'', ''   '')',
+        '23514');
+END
+$$;
+ROLLBACK;
+\endif
+
 -- CA-014: inclusão real com id omitido em TODAS as 13 tabelas.
 -- NULL explícito em todos os opcionais, exceto nos obrigatórios com DEFAULT.
 -- Dados e UUIDs do teste são temporários e desfeitos pelo ROLLBACK.
