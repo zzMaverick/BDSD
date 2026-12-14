@@ -29,6 +29,15 @@ O runner usa os caminhos dos arquivos SQL e seus checksums em `public.schema_mig
 | 023 | `auditoria` | [Proteção dos gatilhos](023_proteger_gatilhos_auditoria.sql). Recusa DDL que interrompa a trilha de linhas ou de TRUNCATE e identifica a tentativa no log do PostgreSQL (#35) |
 | 024 | `public.empresa` | [Leitura por coluna](024_preservar_leitura_empresa.sql). Restabelece a lista da 021 para Logística, Transportadoras e Fornecimentos quando o kit concede leitura ampla. O teste de RLS confere a ACL efetiva antes e depois do GRANT do kit (#34) |
 | 025 | `usuarios` | [Catálogo de funções de acesso](025_catalogo_funcoes_acesso.sql) e atribuição por tipo de usuário. Ver a seção abaixo |
+| 026 | `public.produto` | SKU opcional com unicidade normalizada e bloqueio de nomes de produto duplicados |
+
+## SKU e unicidade de produtos (026)
+
+A migration 026 adiciona `public.produto.sku` (`VARCHAR(64)`, opcional para manter compatibilidade com os escritores existentes). O valor informado não pode ser vazio nem ter espaços nas extremidades. O índice `uq_produto_sku_normalizado` impede SKUs repetidos sem distinção de maiúsculas/minúsculas; vários produtos podem continuar sem SKU enquanto os serviços consumidores migram.
+
+O índice `uq_produto_nome_normalizado` impede o cadastro de nomes iguais após converter para minúsculas, remover espaços externos e reduzir espaços consecutivos a um. A comparação é global entre categorias e mantém acentos e pontuação como parte do nome. Os valores armazenados não são reescritos.
+
+Antes de criar os índices, a migration confere nomes vazios e colisões já existentes. Se houver dados conflitantes, ela é revertida por inteiro e informa que o catálogo precisa ser consolidado preservando as referências de negociação, fornecimento, demanda e pedido. Nenhum produto é removido ou mesclado automaticamente.
 
 ## Funções de acesso por tipo de usuário (025)
 
