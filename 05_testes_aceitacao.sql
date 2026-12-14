@@ -371,13 +371,15 @@ SELECT pg_temp.b2b_assert_true(
 BEGIN;
 INSERT INTO public.produto (categoria_id, nome, sku)
 VALUES ('30000000-0000-4000-8000-000000000001', 'Produto SKU CI', 'sku-ci-001');
+INSERT INTO public.produto (categoria_id, nome, unidade_medida, sku)
+VALUES ('30000000-0000-4000-8000-000000000001', ' produto SKU CI ', 'KG', 'sku-ci-002');
 DO $$
 BEGIN
     PERFORM pg_temp.b2b_espera_erro(
         'INSERT INTO public.produto (categoria_id, nome, sku) VALUES (''30000000-0000-4000-8000-000000000001'', ''Outro produto SKU CI'', ''SKU-CI-001'')',
         '23505');
     PERFORM pg_temp.b2b_espera_erro(
-        'INSERT INTO public.produto (categoria_id, nome, sku) VALUES (''30000000-0000-4000-8000-000000000001'', '' produto   DE demonstração '', ''sku-ci-002'')',
+        'INSERT INTO public.produto (categoria_id, nome, unidade_medida, sku) VALUES (''30000000-0000-4000-8000-000000000001'', '' produto   DE demonstração '', ''UNIDADE'', ''sku-ci-003'')',
         '23505');
     PERFORM pg_temp.b2b_espera_erro(
         'INSERT INTO public.produto (categoria_id, nome, sku) VALUES (''30000000-0000-4000-8000-000000000001'', ''Produto SKU vazio'', '''')',

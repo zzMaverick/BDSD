@@ -117,7 +117,7 @@ A migration 007 cria o schema `demanda` (issue #16) só com o que não existe no
 
 ## SKU e unicidade de produtos
 
-A [migration 026](migrations/026_sku_e_unicidade_produto.sql) adiciona o campo opcional `public.produto.sku`, único sem distinção de maiúsculas/minúsculas. Também impede nomes de produto vazios e duplicados após normalizar caixa e espaços. A migration aborta se encontrar colisões no catálogo existente, sem apagar ou mesclar produtos.
+A [migration 026](migrations/026_sku_e_unicidade_produto.sql) adiciona o campo opcional `public.produto.sku`, único sem distinção de maiúsculas/minúsculas. Também impede nomes vazios e nomes duplicados após normalizar caixa e espaços dentro da mesma categoria e unidade de medida. A migration aborta se encontrar colisões no catálogo existente, sem apagar ou mesclar produtos.
 
 ## RLS por serviço no banco integrado
 

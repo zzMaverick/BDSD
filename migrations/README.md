@@ -35,7 +35,7 @@ O runner usa os caminhos dos arquivos SQL e seus checksums em `public.schema_mig
 
 A migration 026 adiciona `public.produto.sku` (`VARCHAR(64)`, opcional para manter compatibilidade com os escritores existentes). O valor informado não pode ser vazio nem ter espaços nas extremidades. O índice `uq_produto_sku_normalizado` impede SKUs repetidos sem distinção de maiúsculas/minúsculas; vários produtos podem continuar sem SKU enquanto os serviços consumidores migram.
 
-O índice `uq_produto_nome_normalizado` impede o cadastro de nomes iguais após converter para minúsculas, remover espaços externos e reduzir espaços consecutivos a um. A comparação é global entre categorias e mantém acentos e pontuação como parte do nome. Os valores armazenados não são reescritos.
+O índice `uq_produto_nome_normalizado` impede o cadastro de nomes iguais na mesma combinação de categoria e unidade de medida, após converter para minúsculas, remover espaços externos e reduzir espaços consecutivos a um. Unidade nula e unidade vazia são equivalentes. Nomes repetidos em categorias ou unidades diferentes são permitidos; acentos e pontuação continuam fazendo parte do nome. Os valores armazenados não são reescritos.
 
 Antes de criar os índices, a migration confere nomes vazios e colisões já existentes. Se houver dados conflitantes, ela é revertida por inteiro e informa que o catálogo precisa ser consolidado preservando as referências de negociação, fornecimento, demanda e pedido. Nenhum produto é removido ou mesclado automaticamente.
 
