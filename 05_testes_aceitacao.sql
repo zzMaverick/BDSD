@@ -269,14 +269,15 @@ CREATE TEMP VIEW b2b_restricoes_reais AS
  WHERE n.nspname='public';
 CREATE TEMP VIEW b2b_indices_reais AS
  SELECT t.relname::text tabela,i.relname::text nome,
- a.attname::text coluna, x.indisvalid AND x.indisready AND NOT x.indisunique
+ a.attname::text coluna, x.indisvalid AND x.indisready
  AND x.indnkeyatts=1 AND x.indnatts=1 AND x.indexprs IS NULL AND x.indpred IS NULL
  AND am.amname='btree' AND x.indoption[0]=0 AS valido
  FROM pg_index x JOIN pg_class t ON t.oid=x.indrelid
  JOIN pg_namespace n ON n.oid=t.relnamespace
  JOIN pg_class i ON i.oid=x.indexrelid JOIN pg_am am ON am.oid=i.relam
  LEFT JOIN pg_attribute a ON a.attrelid=t.oid AND a.attnum=x.indkey[0]
- WHERE n.nspname='public' AND NOT EXISTS(SELECT 1 FROM pg_constraint k WHERE k.conindid=x.indexrelid);
+ WHERE n.nspname='public' AND NOT x.indisunique
+ AND NOT EXISTS(SELECT 1 FROM pg_constraint k WHERE k.conindid=x.indexrelid);
 CREATE FUNCTION pg_temp.b2b_contrato(t text) RETURNS boolean LANGUAGE sql AS $$
  SELECT
  NOT EXISTS ((SELECT * FROM b2b_colunas_esperadas WHERE tabela=t EXCEPT SELECT * FROM b2b_colunas_reais WHERE tabela=t)
