@@ -202,8 +202,10 @@ INSERT INTO b2b_fks_esperadas VALUES
 ('demanda','fk_demanda_solicitacao_frete','solicitacao_frete_id','solicitacao_frete'),
 ('demanda','fk_demanda_frete_selecionado','frete_selecionado_id','cotacao_frete');
 
-CREATE TEMP TABLE b2b_indices_esperados(tabela text,nome text,coluna text);
-INSERT INTO b2b_indices_esperados VALUES
+CREATE TEMP TABLE b2b_indices_esperados(
+ tabela text,nome text,coluna text,unico boolean DEFAULT false,parcial boolean DEFAULT false
+);
+INSERT INTO b2b_indices_esperados(tabela,nome,coluna) VALUES
 ('empresa_perfil','idx_empresa_perfil_empresa','empresa_id'),
 ('empresa_perfil','idx_empresa_perfil_perfil','perfil_id'),
 ('endereco','idx_endereco_empresa','empresa_id'),
@@ -223,6 +225,13 @@ INSERT INTO b2b_indices_esperados VALUES
 ('solicitacao_frete','idx_solicitacao_pedido','pedido_id'),
 ('cotacao_frete','idx_cotacao_solicitacao','solicitacao_frete_id'),
 ('cotacao_frete','idx_cotacao_transportadora','transportadora_id');
+
+-- Os índices da 026 usam expressões, sem uma coluna direta na chave do índice.
+\if :escopo_integracao
+INSERT INTO b2b_indices_esperados VALUES
+('produto','uq_produto_nome_normalizado',NULL,true,false),
+('produto','uq_produto_sku_normalizado',NULL,true,true);
+\endif
 
 CREATE TEMP TABLE b2b_uniques_esperadas(tabela text,nome text,colunas text[]);
 INSERT INTO b2b_uniques_esperadas VALUES
@@ -269,8 +278,8 @@ CREATE TEMP VIEW b2b_restricoes_reais AS
  WHERE n.nspname='public';
 CREATE TEMP VIEW b2b_indices_reais AS
  SELECT t.relname::text tabela,i.relname::text nome,
- a.attname::text coluna, x.indisvalid AND x.indisready AND NOT x.indisunique
- AND x.indnkeyatts=1 AND x.indnatts=1 AND x.indexprs IS NULL AND x.indpred IS NULL
+ a.attname::text coluna, x.indisunique AS unico, x.indpred IS NOT NULL AS parcial,
+ x.indisvalid AND x.indisready AND x.indnkeyatts=1 AND x.indnatts=1
  AND am.amname='btree' AND x.indoption[0]=0 AS valido
  FROM pg_index x JOIN pg_class t ON t.oid=x.indrelid
  JOIN pg_namespace n ON n.oid=t.relnamespace
@@ -298,7 +307,8 @@ CREATE FUNCTION pg_temp.b2b_contrato(t text) RETURNS boolean LANGUAGE sql AS $$
  AND (e.expressao IS NULL OR regexp_replace(replace(pg_get_expr(a.conbin,a.conrelid),'::numeric',''),'[()[:space:]]','','g')=e.expressao)))
  AND (SELECT count(*) FROM b2b_indices_reais WHERE tabela=t)=(SELECT count(*) FROM b2b_indices_esperados WHERE tabela=t)
  AND NOT EXISTS(SELECT 1 FROM b2b_indices_esperados e WHERE e.tabela=t AND NOT EXISTS(
- SELECT 1 FROM b2b_indices_reais a WHERE a.tabela=t AND a.nome=e.nome AND a.coluna=e.coluna AND a.valido))
+ SELECT 1 FROM b2b_indices_reais a WHERE a.tabela=t AND a.nome=e.nome AND a.valido
+ AND a.coluna IS NOT DISTINCT FROM e.coluna AND a.unico=e.unico AND a.parcial=e.parcial))
  AND NOT EXISTS(SELECT 1 FROM pg_trigger g WHERE g.tgrelid=('public.'||t)::regclass AND NOT g.tgisinternal);
 $$;
 
@@ -359,7 +369,8 @@ SELECT pg_temp.b2b_assert_true(
  AND (SELECT count(*)=25 FROM b2b_restricoes_reais JOIN b2b_tabelas_base USING (tabela) WHERE contype='f')
  AND (SELECT count(*)=CASE WHEN :'escopo'='integracao' THEN 6 ELSE 4 END
       FROM b2b_restricoes_reais JOIN b2b_tabelas_base USING (tabela) WHERE contype='c')
- AND (SELECT count(*)=19 FROM b2b_indices_reais JOIN b2b_tabelas_base USING (tabela))
+ AND (SELECT count(*)=(SELECT count(*) FROM b2b_indices_esperados)
+      FROM b2b_indices_reais JOIN b2b_tabelas_base USING (tabela))
  AND (SELECT count(*)=CASE WHEN :'escopo'='integracao' THEN 39 ELSE 37 END
       FROM pg_indexes i JOIN b2b_tabelas_base b ON b.tabela=i.tablename
       WHERE i.schemaname='public'),
